@@ -1,5 +1,11 @@
 # Muudatused
 
+## v0.5.2 – 2026-12-02
+- **Parandus päris plaadil:** v0.5.1 ja vanemad taaskäivitusid plaadil ~3 s järel (ekraan vilkus valge / sinine /
+  must). Dashi graafika võttis sisemisest mälust ~360 KB ja Wi-Fi draiveril (C6) sai mälu otsa. Nüüd on LVGL-i mälu
+  ja Wi-Fi puhvrid PSRAM-is; Wi-Fi, CAN ja SD saavad käivituda. Kontrollitud JC1060P470C plaadil.
+- README: GPS on reliisifailis sees (GPIO32/33), mitte väljas.
+
 ## v0.5.1 – 2026-11-21
 - Vaadete järjekord: RACE → RACE 2 → TÄNAV → ANALOOG → KIIRUS (siis GPS-i vaated, ANDMED, SEADED).
   Peidetud vaated ja viimati avatud vaade jäävad pärast uuendust samaks (salvestatakse vaate püsiva numbriga).

@@ -116,7 +116,7 @@ Iga [reliisi](https://github.com/1mreausta/SimplDash/releases) juures on kaks fa
   Flash Address `0x0`, vali fail `simpldash-vX.Y.bin` → Program; või
 - **käsurealt:** `pip install esptool`, siis
   ```bash
-  esptool --chip esp32p4 write-flash 0x0 simpldash-v0.5.1.bin
+  esptool --chip esp32p4 write-flash 0x0 simpldash-v0.5.2.bin
   ```
 
 > **v0.3 või vanemalt v0.4-le: kindlasti USB kaudu, terve fail aadressile 0x0.** Versioonis 0.4 muutus välkmälu
@@ -132,8 +132,8 @@ Muudatuste nimekiri: [CHANGELOG.md](CHANGELOG.md).
 ## Esimene seadistus (kiirjuhend)
 1. **Ühenda** CAN (vt [Ühendused](#ühendused)) ja soovi korral GPS; pane TF-pessa microSD (FAT32).
 2. **MTune:** CAN output protocol *MaxxECU Default 1.3*, 500 kbit/s (vt [MTune](#mtune)).
-3. **Laadi püsivara** USB kaudu (`simpldash-vX.Y.bin` → 0x0). GPS-i kasutamiseks pead püsivara ise kompileerima
-   ja GPS-i pinnid valima (vt [GPS](#gps-valikuline)) – reliisifailis on GPS väljas.
+3. **Laadi püsivara** USB kaudu (`simpldash-vX.Y.bin` → 0x0). GPS on reliisifailis sees: moodul GPIO32 (RX) /
+   GPIO33 (TX), vt [GPS](#gps-valikuline).
 4. **Süüde sisse:** logo, siis dash. Kui näed „ECU ÜHENDUS PUUDUB“, kontrolli CAN juhtmeid ja MTune'i.
 5. **SEADED → INFO / DIAG:** kas ECU on „ühendatud“ (DIAG: „MaxxECU 22/22 kaadrit“), GPS-il asukoht ja ~10 Hz,
    SD-kaart „valmis“ / „logib“, Wi-Fi töötab. Kui midagi ei tööta, vt [Diagnostika](#diagnostika-seaded--diag).
@@ -387,13 +387,13 @@ tools/preview/build.sh        # teeb pildid tools/preview/out/*.png
 Joonistab kõik vaated, ka hoiatusega. Kasutab sama UI koodi – muuda disaini ja vaata tulemust enne plaadile laadimist.
 
 ## Teadaolevad piirangud
-- **Plaadil testimata** (töötab simulaatoris ja kompileerub): Wi-Fi ja püsivara uuendus Wi-Fi kaudu, SD-kaardi logi,
+- **Plaadil kontrollitud** (v0.5.2): käivitus, ekraan, CAN kontroller, Wi-Fi pääsupunkt.
+- **Plaadil testimata** (töötab simulaatoris ja kompileerub): püsivara uuendus Wi-Fi kaudu, SD-kaardi logi,
   GPS mooduli 10 Hz seadistus, nuppude saatmine ECU-le. Esimesel kasutamisel jälgi `idf.py monitor` väljundit.
 - **Wi-Fi** vajab, et plaadi ESP32-C6-l oleks *esp-hosted* püsivara, mis sobib selle versiooniga (Guition saadab
   tavaliselt kaasa). Kui SEADED → INFO näitab Wi-Fi viga, vajab C6 uuendust.
 - **GPS 10 Hz:** mooduli kiip pole teada – kui INFO näitab 1 Hz, ei tunne moodul saadetud käske; ringiajad töötavad
   ka siis, aga väiksema täpsusega.
-- Reliisifailis on GPS väljas (pinnid tuleb valida ja püsivara ise kompileerida).
 - Kütusekulu on arvutatud pihustite töötsüklist – täpsus sõltub pihusti suuruse seadest ja kütuse rõhust.
 
 ## Failid
