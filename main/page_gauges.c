@@ -259,9 +259,10 @@ static void update(const dash_state_t *s)
         tach_set_limit(p.rev_limit);
     }
 
-    /* tahhomeetri värv: roheline → kollane → punane → vilkuv sinine */
+    /* tahhomeetri värv: sinine → kollane (shift_start) → punane (pöördepiir) → vilkuv sinine (vaheta käiku) */
     float rpm = s->rpm;
-    int8_t cid = s->flashing ? (s->blink_fast ? 3 : 2) : rpm >= g_set.shift_start ? 1 : 0;
+    /* pöördepiiril püsivalt punane (ka siis, kui "vaheta käiku" on madalam ja vilgub) */
+    int8_t cid = rpm >= s->rev_limit ? 2 : s->flashing ? (s->blink_fast ? 3 : 2) : rpm >= g_set.shift_start ? 1 : 0;
     static const uint32_t TCOL[] = { 0x00D4FF, 0xFFD21F, 0xFF2D2D, 0x2F7BFF };
     gauge_set(&p.tach, rpm, lv_color_hex(TCOL[cid]), cid);
 

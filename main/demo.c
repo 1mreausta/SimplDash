@@ -7,6 +7,7 @@
 #include "gps.h"
 #include "gps_pages.h"
 #include "maxxecu.h"
+#include "dash_config.h"
 #ifndef DASH_HOST
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -172,7 +173,8 @@ void demo_step(void)
 
         if (phase == 0) {
             speed += 26.0f / powf(gear, 0.9f) * dt;
-            if (rpm_for(speed, gear) >= 7500 && gear < 6) { gear++; shiftcut = true; }
+            /* käik vahetub veidi pärast pöördepiiri: pöörded on hetke piirajal (punane), nagu ECU-ga */
+            if (rpm_for(speed, gear) >= DASH_REV_LIMIT + 100 && gear < 6) { gear++; shiftcut = true; }
             else if (gear == 6 && speed > 230) { phase = 1; }
             tps = 100;
         } else if (phase == 1) {
@@ -186,7 +188,7 @@ void demo_step(void)
         }
         rpm = fmaxf(950, rpm_for(speed, gear));
         if (phase == 2) { rpm = 950 + 30 * sinf(t * 3); }
-        rpm = fminf(rpm, 7800);
+        rpm = fminf(rpm, DASH_REV_LIMIT);
 
         float load = tps / 100;
         float map = 35 + load * fminf(1, rpm / 4500) * 175 + rnd(-1, 1);
@@ -204,7 +206,7 @@ void demo_step(void)
         v[SIG_IGN_ANGLE] = 30 - load * 14; v[SIG_IGN_CUT] = shiftcut ? 100 : 0;
         v[SIG_FUEL_PW] = 1.8f + load * 9; v[SIG_FUEL_DUTY] = fminf(95, rpm / 7800 * load * 90 + 2);
         v[SIG_SPEED] = speed; v[SIG_UNDRIVEN_SPEED] = speed; v[SIG_DRIVEN_SPEED] = speed;
-        v[SIG_FW_VERSION] = 1.135f; v[SIG_REVLIMIT_RPM] = 7800; v[SIG_LAMBDA_TARGET] = lam_t;
+        v[SIG_FW_VERSION] = 1.135f; v[SIG_REVLIMIT_RPM] = DASH_REV_LIMIT; v[SIG_LAMBDA_TARGET] = lam_t;
         v[SIG_ACC_FWD] = phase == 0 ? 0.6f / gear : -1.1f; v[SIG_ACC_UP] = 1;
         v[SIG_BATT] = 14.1f + rnd(-0.05f, 0.05f); v[SIG_BARO] = 101.3f;
         v[SIG_IAT] = 28 + load * 12; v[SIG_CLT] = clt;
@@ -218,7 +220,7 @@ void demo_step(void)
 
         uint16_t flags = FLAG_LOGGING;
         if (shiftcut) flags |= FLAG_SHIFTCUT;
-        if (rpm >= 7795) flags |= FLAG_REVLIMIT;
+        if (rpm >= DASH_REV_LIMIT - 5) flags |= FLAG_REVLIMIT;
         if (load > 0.9f && gear == 1) flags |= FLAG_LAUNCH;
         if (phase == 1 && rpm > 3500) flags |= FLAG_ANTILAG;  /* gaas maas, ALS hoiab turbot */
         if (t < knock_until) flags |= FLAG_KNOCK;

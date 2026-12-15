@@ -34,7 +34,7 @@ static struct {
 static lv_color_t seg_color(int i)
 {
     int rpm = (i + 1) * DASH_RPM_MAX / N_SEGS;
-    if (rpm >= g_set.shift_flash) return C_RED;
+    if (rpm > p.rev_limit) return C_RED;
     if (rpm >= g_set.shift_start) return C_YELLOW;
     return C_GREEN;
 }

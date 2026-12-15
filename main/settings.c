@@ -57,6 +57,7 @@ static void defaults(dash_settings_t *c)
     snprintf(c->wifi_pass, sizeof(c->wifi_pass), "%s", DASH_WIFI_PASS);
     c->can_tx_on = DASH_CAN_TX_ON;
     c->road_mode = DASH_ROAD_MODE;
+    c->rev_limit = 0;   /* ECU-lt */
 }
 
 void settings_set_pages(const char *const *names, const uint8_t *ids, int n)
@@ -176,9 +177,10 @@ static void build(void)
         snprintf(lbl, sizeof(lbl), "Punkt %d: min rõhk", i + 1);
         fval(key, lbl, &g_set.oil_kpa[i], 0, 1000, 10, 1, UK_KPA, "", false);
     }
-    head("SHIFT-LIGHT");
-    ival("shift_start", "Esimene tuli", &g_set.shift_start, 2, SHIFT_MIN, SHIFT_MAX - 100, 100, "rpm");
-    ival("shift_flash", "Vaheta käiku (vilgub)", &g_set.shift_flash, 2, SHIFT_MIN + 100, SHIFT_MAX, 100, "rpm");
+    head("PÖÖRDED JA SHIFT-LIGHT");
+    ival("shift_start", "Kollane / esimene tuli", &g_set.shift_start, 2, SHIFT_MIN, SHIFT_MAX - 100, 50, "rpm");
+    ival("shift_flash", "Vaheta käiku (vilgub)", &g_set.shift_flash, 2, SHIFT_MIN + 100, SHIFT_MAX, 50, "rpm");
+    ival("rev_limit", "Punane / pöördepiir (0 = ECU)", &g_set.rev_limit, 2, 0, SHIFT_MAX, 50, "rpm");
     head("MOOTOR");
     ival("inj_cc", "Pihusti vooluhulk", &g_set.inj_cc, 2, 50, 3000, 10, "cc/min");
     ival("cyl", "Silindreid", &g_set.cylinders, 1, 1, 16, 1, "");

@@ -8,7 +8,7 @@
 #include "dash_common.h"
 
 #define CX     (W / 2)
-#define CY     408
+#define CY     358      /* sisu (kaar, näidikud, käik) ekraani keskel: üleval ja all sama palju ruumi */
 #define R      284
 #define ARC_W  44
 #define ROT    150      /* kaar algab vasakult alt */
@@ -21,6 +21,8 @@ static const dash_tile_t TR[] = DASH_SWEEP_RIGHT;
 
 static struct {
     lv_obj_t *arc, *band, *scale;
+    lv_obj_t *zone[3];                /* kaare taust: tume sinine / kollane / punane tsoon */
+    int       zone_yellow;
     lv_scale_section_t *red;
     int32_t   last;
     int8_t    col;
@@ -35,6 +37,23 @@ static struct {
 static lv_style_t st_red_ind, st_red_items;
 static const char *TXT[] = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", NULL };
 
+
+/* tsoon [from, to) rpm taustakaarel; tühi tsoon peidetakse */
+static void zone_set(lv_obj_t *z, int from, int to)
+{
+    lv_obj_set_hidden(z, to <= from);
+    if (to > from)
+        lv_arc_set_bg_angles(z, (int32_t)((float)from / DASH_RPM_MAX * SWEEP), (int32_t)((float)to / DASH_RPM_MAX * SWEEP));
+}
+
+static void set_zones(int yellow, int red)
+{
+    if (red > DASH_RPM_MAX) red = DASH_RPM_MAX;
+    if (yellow > red) yellow = red;
+    zone_set(p.zone[0], 0, yellow);
+    zone_set(p.zone[1], yellow, red);
+    zone_set(p.zone[2], red, DASH_RPM_MAX);
+}
 
 static void set_limit(int limit)
 {
@@ -65,7 +84,34 @@ static void create(lv_obj_t *scr)
     /* kaar: välisservas punane tsoon, siis näidukaar */
     p.band = dash_arc(scr, CX, CY, R + 8, 6, ROT, SWEEP, lv_color_hex(0x8A1414), C_BG);
     lv_obj_set_style_arc_opa(p.band, LV_OPA_TRANSP, LV_PART_INDICATOR);
+    /* taust tsoonide kaupa tumedalt (sinine – kollane alates shift_start – punane alates pöördepiirist), täidetud osa peal praeguse värviga */
+    static const uint32_t ZONE_DARK[] = { 0x0B3440, 0x3D330A, 0x400F0F };
+    for (int i = 0; i < 3; i++) {
+        p.zone[i] = dash_arc(scr, CX, CY, R, ARC_W, ROT, SWEEP, lv_color_hex(ZONE_DARK[i]), C_BG);
+        lv_obj_set_style_arc_opa(p.zone[i], LV_OPA_TRANSP, LV_PART_INDICATOR);
+    }
     p.arc = dash_arc(scr, CX, CY, R, ARC_W, ROT, SWEEP, C_TRACK, C_ACCENT);
+    lv_obj_set_style_arc_opa(p.arc, LV_OPA_TRANSP, LV_PART_MAIN);
+    /* kaar segmentideks: taustavärvi jooned iga 250 rpm järel üle kaare laiuse */
+    lv_obj_t *seg = lv_scale_create(scr);
+    lv_obj_set_size(seg, 2 * R, 2 * R);
+    lv_obj_set_pos(seg, CX - R, CY - R);
+    lv_scale_set_mode(seg, LV_SCALE_MODE_ROUND_INNER);
+    lv_scale_set_range(seg, 0, DASH_RPM_MAX);
+    lv_scale_set_total_tick_count(seg, DASH_RPM_MAX / 250 + 1);
+    lv_scale_set_major_tick_every(seg, 1);
+    lv_scale_set_label_show(seg, false);
+    lv_scale_set_angle_range(seg, SWEEP);
+    lv_scale_set_rotation(seg, ROT);
+    lv_obj_set_style_bg_opa(seg, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_border_width(seg, 0, 0);
+    lv_obj_set_style_pad_all(seg, 0, 0);
+    lv_obj_set_style_arc_opa(seg, LV_OPA_TRANSP, LV_PART_MAIN);
+    lv_obj_set_style_length(seg, ARC_W + 1, LV_PART_INDICATOR);
+    lv_obj_set_style_line_width(seg, 3, LV_PART_INDICATOR);
+    lv_obj_set_style_line_color(seg, C_BG, LV_PART_INDICATOR);
+    lv_obj_set_clickable(seg, false);
+    lv_obj_set_scrollable(seg, false);
 
     lv_obj_t *s = lv_scale_create(scr);
     const int sr = R - ARC_W - 6;
@@ -101,18 +147,18 @@ static void create(lv_obj_t *scr)
     p.speed = dash_label(scr, 170, C_TEXT, "0");
     lv_obj_set_width(p.speed, 340);
     lv_obj_set_style_text_align(p.speed, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_pos(p.speed, CX - 170, 206);
+    lv_obj_set_pos(p.speed, CX - 170, CY - 202);
     lv_obj_t *u = dash_label(scr, 20, C_DIM, "km/h");
     lv_obj_set_width(u, 100);
     lv_obj_set_style_text_align(u, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_pos(u, CX - 50, 386);
+    lv_obj_set_pos(u, CX - 50, CY - 22);
     p.rpm = dash_label(scr, 40, C_DIM, "0");
     lv_obj_set_width(p.rpm, 200);
     lv_obj_set_style_text_align(p.rpm, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_pos(p.rpm, CX - 100, 412);
+    lv_obj_set_pos(p.rpm, CX - 100, CY + 4);
 
     /* käik */
-    p.gear_box = dash_box(scr, CX - 60, 470, 120, 120, C_PANEL, 14);
+    p.gear_box = dash_box(scr, CX - 60, CY + 62, 120, 120, C_PANEL, 14);
     lv_obj_set_style_border_color(p.gear_box, C_LINE, 0);
     lv_obj_set_style_border_width(p.gear_box, 2, 0);
     p.gear = dash_label(p.gear_box, 110, C_TEXT, "-");
@@ -120,7 +166,7 @@ static void create(lv_obj_t *scr)
     p.gear_state = -1;
 
     /* külgede näidikud */
-    const int tw = 200, th = 140, gap = 12, top = 130;
+    const int tw = 200, th = 140, gap = 12, top = CY - 278;
     for (size_t i = 0; i < N_TL; i++) {
         dash_tile_create(&p.tiles[i], &TL[i], scr, 12, top + i * (th + gap), tw, th, 64);
     }
@@ -132,6 +178,8 @@ static void create(lv_obj_t *scr)
     p.col = -1;
     p.rev_limit = DASH_RPM_MAX - 500;
     set_limit(p.rev_limit);
+    p.zone_yellow = g_set.shift_start;
+    set_zones(p.zone_yellow, p.rev_limit);
 }
 
 static void update(const dash_state_t *s)
@@ -140,6 +188,11 @@ static void update(const dash_state_t *s)
     if (s->rev_limit != p.rev_limit) {
         p.rev_limit = s->rev_limit;
         set_limit(p.rev_limit);
+        set_zones(p.zone_yellow, p.rev_limit);
+    }
+    if (g_set.shift_start != p.zone_yellow) {
+        p.zone_yellow = g_set.shift_start;
+        set_zones(p.zone_yellow, p.rev_limit);
     }
 
     float rpm = s->rpm;
@@ -149,7 +202,8 @@ static void update(const dash_state_t *s)
         lv_arc_set_value(p.arc, pm);
         p.last = pm;
     }
-    int8_t cid = s->flashing ? (s->blink_fast ? 3 : 2) : rpm >= g_set.shift_start ? 1 : 0;
+    /* pöördepiiril püsivalt punane (ka siis, kui "vaheta käiku" on madalam ja vilgub) */
+    int8_t cid = rpm >= s->rev_limit ? 2 : s->flashing ? (s->blink_fast ? 3 : 2) : rpm >= g_set.shift_start ? 1 : 0;
     if (cid != p.col) {
         static const uint32_t COL[] = { 0x00D4FF, 0xFFD21F, 0xFF2D2D, 0x2F7BFF };
         lv_obj_set_style_arc_color(p.arc, lv_color_hex(COL[cid]), LV_PART_INDICATOR);

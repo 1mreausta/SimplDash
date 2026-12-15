@@ -116,7 +116,7 @@ Iga [reliisi](https://github.com/1mreausta/SimplDash/releases) juures on kaks fa
   Flash Address `0x0`, vali fail `simpldash-vX.Y.bin` → Program; või
 - **käsurealt:** `pip install esptool`, siis
   ```bash
-  esptool --chip esp32p4 write-flash 0x0 simpldash-v0.5.3.bin
+  esptool --chip esp32p4 write-flash 0x0 simpldash-v0.5.4.bin
   ```
 
 > **v0.3 või vanemalt v0.4-le: kindlasti USB kaudu, terve fail aadressile 0x0.** Versioonis 0.4 muutus välkmälu
@@ -138,7 +138,8 @@ Muudatuste nimekiri: [CHANGELOG.md](CHANGELOG.md).
 5. **SEADED → INFO / DIAG:** kas ECU on „ühendatud“ (DIAG: „MaxxECU 22/22 kaadrit“), GPS-il asukoht ja ~10 Hz,
    SD-kaart „valmis“ / „logib“, Wi-Fi töötab. Kui midagi ei tööta, vt [Diagnostika](#diagnostika-seaded--diag).
 6. **Muuda Wi-Fi parool:** telefon → võrk *SimplDash* (parool *simpldash*) → http://192.168.4.1 → Seaded → WI-FI.
-7. **Seadista oma autole** (ekraanil SEADED või telefonis): hoiatuste piirid, õlirõhu kõver, shift-light,
+7. **Seadista oma autole** (ekraanil SEADED või telefonis): hoiatuste piirid, õlirõhu kõver, pöörete värvid
+   (kollane; punane = pöördepiir, vaikimisi ECU-lt) ja shift-light,
    pihustite suurus ja silindrite arv (kütusekulu), ühikud. Telefonis Ülevaade → määra odomeeter.
 8. **ECU nupud** (valikuline): seadista MTune'is CAN inputs ja lülita sisse SEADED → jaotis ECU (vt [MaxxECU](#maxxecu-lisakanalid-ja-nupud)).
 

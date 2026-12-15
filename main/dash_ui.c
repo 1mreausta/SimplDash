@@ -52,7 +52,6 @@ static struct {
     int       bright_idx;
     int64_t   press_start_us;
     lv_point_t press_pt;
-    int       rev_limit;
     lv_obj_t *fade;          /* must kiht vaadete vahetamise sujuvaks üleminekuks */
     int       fade_target;   /* -1 = üleminekut pole käimas */
     bool      fade_dark;     /* true = vaade on vahetatud, nüüd heledamaks */
@@ -367,10 +366,10 @@ static void ui_tick(lv_timer_t *tm)
     s.blink_fast = (now / 80000) % 2;
     s.rpm = s.d.valid[SIG_RPM] ? s.d.v[SIG_RPM] : 0;
     s.flashing = s.rpm >= g_set.shift_flash;
-    if (s.d.valid[SIG_REVLIMIT_RPM] && s.d.v[SIG_REVLIMIT_RPM] > 1000) {
-        ui.rev_limit = (int)s.d.v[SIG_REVLIMIT_RPM];
-    }
-    s.rev_limit = ui.rev_limit;
+    /* pöördepiir: seade (>= 1000), muidu ECU-lt; kui ECU ei saada, viimane teadaolev või DASH_REV_LIMIT */
+    static int ecu_rev_limit = DASH_REV_LIMIT;
+    if (s.d.valid[SIG_REVLIMIT_RPM] && s.d.v[SIG_REVLIMIT_RPM] > 1000) ecu_rev_limit = (int)s.d.v[SIG_REVLIMIT_RPM];
+    s.rev_limit = g_set.rev_limit >= 1000 ? g_set.rev_limit : ecu_rev_limit;
     s.lamps = lamps_get();
     s.now_us = now;
 
@@ -475,7 +474,6 @@ void dash_ui_create(const dash_ui_cfg_t *cfg)
     stats_init();
     alarms_init();
     if (cfg) ui.cfg = *cfg;
-    ui.rev_limit = DASH_RPM_MAX - 500;
     ui.start_us = esp_timer_get_time();
     ui.gps_col = -1;
     for (int i = 0; i < N_PAGES; i++) ui.avail[i] = !PAGES[i]->available;

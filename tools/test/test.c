@@ -103,6 +103,11 @@ static void test_settings_input(void)
     for (int i = 0; i < n; i++) if (!strcmp(it[i].key, "shift_start")) start = &it[i];
     CHECK(start && settings_item_set(start, "11900") && g_set.shift_flash == 12000);   /* flash nihkub kaasa, mitte üle piiri */
     CHECK(settings_item_set(start, "99999") && g_set.shift_start == 11900 && g_set.shift_flash == 12000);
+    const set_item_t *rl = NULL;   /* pöördepiir: punase värvi algus kõigis vaadetes */
+    for (int i = 0; i < n; i++) if (!strcmp(it[i].key, "rev_limit")) rl = &it[i];
+    CHECK(rl && g_set.rev_limit == 0);   /* vaikimisi ECU-lt */
+    CHECK(settings_item_set(rl, "7250") && g_set.rev_limit == 7250);
+    CHECK(settings_item_set(rl, "0") && g_set.rev_limit == 0);
     char big[100];
     memset(big, 'x', sizeof(big) - 1);
     big[99] = 0;

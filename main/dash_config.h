@@ -8,8 +8,9 @@
 
 /* --- Üldine ------------------------------------------------------------- */
 #define DASH_RPM_MAX          9000     /* tahhomeetri skaala lõpp */
-#define DASH_SHIFT_START      6200     /* esimene shift-light süttib */
-#define DASH_SHIFT_FLASH      7500     /* kõik vilguvad siniselt = vaheta käiku */
+#define DASH_SHIFT_START      5750     /* esimene shift-light süttib; siit alates on pöörded kollased */
+#define DASH_SHIFT_FLASH      6750     /* kõik vilguvad siniselt = vaheta käiku */
+#define DASH_REV_LIMIT        7250     /* pöördepiir, kui ECU seda ei saada ja seadetes on 0 (= ECU-lt) */
 #define DASH_AFR_STOICH       14.7f    /* bensiin 14.7, E85 ~9.8 */
 #define DASH_COMM_TIMEOUT_MS  1000     /* kui kaua võib ECU vaikida, enne kui hoiatus tuleb */
 #define DASH_UI_PERIOD_MS     33       /* ~30 Hz värskendus */

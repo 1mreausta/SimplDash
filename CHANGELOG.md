@@ -1,5 +1,20 @@
 # Muudatused
 
+## v0.5.4 – 2026-12-15
+- KIIRUS vaade: kaar, külgede näidikud ja käik on ekraani keskel (varem allservas, üleval jäi tühi ruum).
+  Pöörete kaar on jaotatud segmentideks (joon iga 250 rpm järel) ja kaare taust näitab tsoone tumedalt: sinine,
+  kollane ja punane vastavalt seadetele (vt allpool).
+- **Pöörete värvid seadetest:** SEADED → PÖÖRDED JA SHIFT-LIGHT: **Kollane / esimene tuli** (vaikimisi 5750, varem
+  6200) ja uus **Punane / pöördepiir**: vaikimisi 0 = võetakse ECU-lt (nagu varem; kui ECU ei saada, 7250), muu
+  väärtus kirjutab ECU oma üle. Kõigis vaadetes (RACE, RACE 2, TÄNAV, ANALOOG, KIIRUS) lähevad pöörded nende järgi
+  kollaseks ja punaseks. Seadete samm on 50 rpm.
+- **Vaheta käiku (vilgub)** vaikimisi 6750 (varem 7500). Pöördepiiril on pöörded püsivalt punased ka siis, kui
+  vilkumine on juba alanud (TÄNAV, KIIRUS, RACE 2).
+- **RACE 2:** pöörete riba on kõrgem (segmendid 42 → 64 px) ja kaarduv tõus ulatub 3000 pöördeni (varem ~2400);
+  tõusul kasvab ka segmentide kõrgus (36 → 64 px), alates 3000-st on kõrgus ühtlane.
+  Käigu numbri taga olev kuma on sujuv (eelnevalt joonistatud pilt ditheringuga), varem paistis 16-bitisel ekraanil astmeline.
+- **Demo:** pöörded jõuavad pöördepiirini (7250) ja käik vahetub seal, nii et demos on näha kõik värvid.
+
 ## v0.5.3 – 2026-12-15
 - **ANALOOG vaade uus:** spidomeeter ja tahhomeeter on palju suuremad (üle ekraani laiuse), vesi ja õlirõhk
   alumistes nurkades osaliselt suurte peal, kütusekulu kella pole. All keskel **CHECK ENGINE** tuli (põleb, kui ECU-l
