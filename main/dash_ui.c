@@ -21,12 +21,12 @@
 #include "version.h"
 
 static const dash_page_t *const PAGES[] = { &page_race, &page_street, &page_gauges, &page_classic,
-                                             &page_classic_big, &page_sweep, &page_accel, &page_lap, &page_track,
+                                             &page_sweep, &page_accel, &page_lap, &page_track,
                                              &page_data, &page_settings };
 #define N_PAGES ((int)(sizeof(PAGES) / sizeof(PAGES[0])))
 /* Vaate püsiv number (= järjekord v0.5-s): sellega on püsimälus peidetud vaated (pages_off bitid) ja viimane vaade,
  * et järjekorra muutmine ei muudaks kasutaja valikuid. Uus vaade saab järgmise vaba numbri. */
-static const uint8_t PAGE_ID[] = { 0, 3, 1, 4, 10, 2, 5, 6, 7, 8, 9 };
+static const uint8_t PAGE_ID[] = { 0, 3, 1, 4, 2, 5, 6, 7, 8, 9 };
 _Static_assert(sizeof(PAGE_ID) == sizeof(PAGES) / sizeof(PAGES[0]), "PAGE_ID iga vaate kohta");
 _Static_assert(N_PAGES <= 16, "vaadete peitmise bitimask on 16-bitine");
 

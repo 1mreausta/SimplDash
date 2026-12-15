@@ -1,9 +1,8 @@
 /*
- * Vaade ANALOOG: 90ndate Jaapani sportauto stiilis osutitega kellad halli paneeli peal.
- *   vasakul: vee temperatuur (C–H), hetke kütusekulu (L/100km, seistes L/h)
- *   keskel:  spidomeeter (läbimõõdiku aknas kiirus) ja tahhomeeter (kollane/punane tsoon, aknas käik)
- *   paremal: õlirõhk (bar)
- * Vaade ANALOOG 2: samad kellad, aga kaks suurt üle kogu ekraani, vesi ja õlirõhk alumistes nurkades, kütusekulu pole.
+ * Vaade ANALOOG: 90ndate Jaapani sportauto stiilis osutitega kellad.
+ *   suured:  spidomeeter (läbimõõdiku aknas kiirus) ja tahhomeeter (kollane/punane tsoon, aknas käik) üle ekraani
+ *   nurkades: vee temperatuur (C–H) ja õlirõhk (bar), osaliselt suurte peal
+ *   all keskel: CHECK ENGINE (ECU veakood), tänavarežiimis läbisõit; üleval tänavarežiimis suunatuled ja kaugtuled
  */
 #include <math.h>
 #include <stdio.h>
@@ -11,7 +10,6 @@
 #include "dash_common.h"
 #include "demo.h"
 #include "needles.h"
-#include "stats.h"
 
 #define C_FACE    lv_color_hex(0xF3F4EF)
 #define C_INK     lv_color_hex(0x15171A)
@@ -20,7 +18,6 @@
 #define C_RINGB   lv_color_hex(0x0E0F11)
 #define C_ZONE_Y  lv_color_hex(0xF2C230)
 #define C_ZONE_R  lv_color_hex(0xF04A3A)
-#define SMALL_CY  448   /* väikeste kellade keskpunkti kõrgus (kõik samal joonel) */
 
 typedef struct {
     lv_obj_t *face, *scale, *needle, *unit, *lcd, *lcd_txt;
@@ -29,21 +26,19 @@ typedef struct {
     int8_t    rim;
 } cg_t;
 
-typedef struct {
-    cg_t clt, fuel, spd, tach, oil;
+static struct {
+    cg_t clt, spd, tach, oil;
     lv_obj_t *zone_y, *zone_r;
     int rev_limit;
     lv_obj_t *ind_demo, *ind_gps;     /* mustad märgutuled spidomeetris */
     int8_t    demo_on, gps_on;
-    lv_obj_t *ind_cel;                /* ANALOOG 2: check engine (ECU veakood) */
+    lv_obj_t *ind_cel;                /* check engine (ECU veakood) */
     int8_t    cel_on;
     dash_lamps_t lamps;               /* tänavarežiim: suunatuled, kaugtuled */
     lv_obj_t *odo, *odo_txt;          /* tänavarežiim: läbisõidu aken spidomeetris */
     char      t_odo[20];
     int8_t    odo_shown;
-} classic_t;
-static classic_t s_std, s_big, *s_cur = &s_std;   /* kaks vaadet, sama kood: create/update valivad oma oleku */
-#define p (*s_cur)
+} p;
 
 static const char *TACH_TXT[] = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", NULL };
 
@@ -260,71 +255,10 @@ static void indicator_set(lv_obj_t *b, int8_t *cache, bool on, lv_color_t col)
     *cache = on;
 }
 
+#define SMALL(r) (r) * 38 / 100, (r) * 105 / 100   /* väike kell: osuti telg paremal, skaala vasakul */
+
 static void create(lv_obj_t *scr)
 {
-    s_cur = &s_std;
-    /* must paneel peene äärega */
-    lv_obj_t *panel = dash_box(scr, 6, 74, W - 12, 486, C_BG, 40);
-    lv_obj_set_style_border_color(panel, lv_color_hex(0x2A2D32), 0);
-    lv_obj_set_style_border_width(panel, 2, 0);
-
-    /* suured: spidomeeter ja tahhomeeter */
-    const int bcy = 304, br = 178;
-    cg_create(&p.spd, scr, 410, bcy, br, 0, DASH_CLASSIC_SPEED_MAX, DASH_CLASSIC_SPEED_MAX / 10 + 1, 2,
-              SPD_ROT, SPD_SWEEP, SPD_BIG_TXT, 30, "km/h", 112, 0, br - 9);
-    /* kriipsud välisäärde (musta rõnga vastu) ja lühemad, numbrid jäävad samale kohale */
-    lv_obj_set_style_length(p.spd.scale, 13, LV_PART_INDICATOR);
-    lv_obj_set_style_length(p.spd.scale, 7, LV_PART_ITEMS);
-    lv_obj_set_style_line_width(p.spd.scale, 4, LV_PART_INDICATOR);
-    lv_obj_set_style_pad_radial(p.spd.scale, 16, LV_PART_INDICATOR);
-    small_labels(scr, 410, bcy, br, 16);
-    /* "km/h" telje kohale, kiiruse aken telje alla – mõlemad sama kaugel kuplist (HUB_GAP) */
-    const int uh = lv_font_get_line_height(dash_font(20));
-    lv_obj_set_width(p.spd.lcd, 66);
-    lv_obj_set_pos(p.spd.lcd, 410 - 33, bcy + HUB_R + HUB_GAP);
-    lv_obj_set_pos(p.spd.unit, 410 - (br * 2 - 40) / 2, bcy - HUB_R - HUB_GAP - uh + UNIT_DESC);
-    /* spidomeetri all kaks musta märgutuld: DEMO (kollane) ja GPS (roheline) */
-    /* keskel osuti telje all ("320" jääb paremale üles) */
-    p.ind_demo = indicator(scr, 410 - 3 - IND_W, bcy + 132, "DEMO");
-    p.ind_gps = indicator(scr, 410 + 3, bcy + 132, "GPS");
-    p.demo_on = p.gps_on = -1;
-    /* tänavarežiim: läbisõit all kahe suure kella vahel (seal, kus äärised lahknevad) */
-    p.odo = dash_box(scr, 595 - 62, bcy + 168, 124, 32, lv_color_hex(0x0B0C0E), 5);
-    lv_obj_set_style_border_color(p.odo, lv_color_hex(0x3A3F46), 0);
-    lv_obj_set_style_border_width(p.odo, 2, 0);
-    p.odo_txt = dash_label(p.odo, 22, lv_color_hex(0xE9ECEF), "");
-    lv_obj_center(p.odo_txt);
-    lv_obj_set_hidden(p.odo, true);
-
-    cg_create(&p.tach, scr, 780, bcy, br, 0, DASH_CLASSIC_RPM_MAX, DASH_CLASSIC_RPM_MAX / 250 + 1, 4,
-              TACH_ROT, TACH_SWEEP, TACH_TXT, 40, "x1000 r/min", 64, 0, 0);
-    /* samamoodi: "x1000 r/min" telje kohale, käigu aken telje alla */
-    lv_obj_set_width(p.tach.lcd, 50);
-    lv_obj_set_pos(p.tach.lcd, 780 - 25, bcy + HUB_R + HUB_GAP);
-    lv_obj_set_width(p.tach.unit, 130);
-    lv_obj_set_pos(p.tach.unit, 780 - 65, bcy - HUB_R - HUB_GAP - uh + UNIT_DESC);
-    p.zone_y = zone_arc(p.tach.face, br, br - 9, C_ZONE_Y);
-    p.zone_r = zone_arc(p.tach.face, br, br - 9, C_ZONE_R);
-    p.rev_limit = DASH_RPM_MAX - 500;
-    set_zones(p.rev_limit);
-
-    /* väikesed: vesi, kütusekulu (vasakul), õlirõhk (paremal) – suurte peal */
-    /* vesi ja kütusekulu: sama suured, kõrvuti samal kõrgusel */
-    const int sr = 68, scy = SMALL_CY, sgap = 4;
-    /* väikesed: osuti telg paremal, skaala vasakul veerandkaarel (all min, üleval max) */
-#define SMALL(r) (r) * 38 / 100, (r) * 105 / 100
-    cg_create(&p.clt, scr, 80, scy, sr, 40, 130, 7, 3, 135, 90, CLT_TXT, 18, "°C", 0, SMALL(sr));
-    cg_create(&p.fuel, scr, 80 + 2 * (sr + 5) + sgap, scy, sr, 0, DASH_FUEL_GAUGE_MAX, 7, 3, 135, 90, NULL, 16,
-              "L/100km", 0, SMALL(sr));
-    cg_create(&p.oil, scr, W - 10 - (sr + 5), SMALL_CY, sr, 0, DASH_OIL_GAUGE_MAX, DASH_OIL_GAUGE_MAX + 1, 4, 135, 90,
-              NULL, 16, "bar", 0, SMALL(sr));
-    /* tänavarežiim: nooled ja kaugtuled üleval kahe suure kella vahel */
-    dash_lamps_create(&p.lamps, scr, 595 - 75 - 22, 595 + 75 - 22, 595 - 22, 82, 34);
-}
-
-static void create_big(lv_obj_t *scr)
-{
-    s_cur = &s_big;
     /* suured: servades ja vahel ~24 px vahe */
     const int br = 231, bz = 7, cy = 290, cxs = 24 + br + bz, cxt = W - 24 - br - bz, mid = W / 2;
     const int uh = lv_font_get_line_height(dash_font(20));
@@ -397,8 +331,8 @@ static void update(const dash_state_t *s)
     cg_lcd(&p.spd, buf);
     indicator_set(p.ind_demo, &p.demo_on, demo_is_enabled(), C_YELLOW);
     indicator_set(p.ind_gps, &p.gps_on, s->gps_ok, C_GREEN);
-    if (p.ind_cel)   /* sama reegel nagu hoiatus "ECU viga" (alarms.c) */
-        indicator_set(p.ind_cel, &p.cel_on, !s->stale && s->d.valid[SIG_ERROR_CODE] && s->d.v[SIG_ERROR_CODE] != 0,
+    /* sama reegel nagu hoiatus "ECU viga" (alarms.c) */
+    indicator_set(p.ind_cel, &p.cel_on, !s->stale && s->d.valid[SIG_ERROR_CODE] && s->d.v[SIG_ERROR_CODE] != 0,
                       lv_color_hex(0xFFA21F));
     dash_lamps_update(&p.lamps, s);
     if (p.odo_shown != (g_set.road_mode != 0)) {
@@ -416,13 +350,6 @@ static void update(const dash_state_t *s)
     cg_lcd(&p.tach, buf);
     cg_rim(&p.tach, s->flashing && s->blink_fast ? 2 : 0);
 
-    /* kütusekulu pihustite töötsüklist (RB25DET: 6 × 630 cc) */
-    if (p.fuel.needle) {
-        bool per_km;
-        float fuel = stats_fuel_now(s, &per_km);
-        cg_set(&p.fuel, fuel >= 0 ? fuel : 0, 1);
-        if (fuel >= 0) dash_set_text_if(p.fuel.unit, p.fuel.t_unit, sizeof(p.fuel.t_unit), per_km ? "L/100km" : "L/h");
-    }
 
     cg_set(&p.clt, s->d.valid[SIG_CLT] ? s->d.v[SIG_CLT] : 40, 1);
     cg_rim(&p.clt, dash_sig_alarm(s, SIG_CLT) && s->blink ? 1 : 0);
@@ -432,8 +359,4 @@ static void update(const dash_state_t *s)
     cg_rim(&p.oil, dash_sig_alarm(s, SIG_OIL_PRESS) && s->blink ? 1 : 0);
 }
 
-static void update_std(const dash_state_t *s) { s_cur = &s_std; update(s); }
-static void update_big(const dash_state_t *s) { s_cur = &s_big; update(s); }
-
-const dash_page_t page_classic = { "ANALOOG", 8, create, update_std, NULL, NULL, -1, 0, -1, 0, -1, 0 };
-const dash_page_t page_classic_big = { "ANALOOG 2", 8, create_big, update_big, NULL, NULL, -1, 0, -1, 0, -1, 0 };
+const dash_page_t page_classic = { "ANALOOG", 8, create, update, NULL, NULL, -1, 0, -1, 0, -1, 0 };

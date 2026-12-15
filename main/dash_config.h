@@ -125,7 +125,6 @@ typedef struct {
  * L/h = pihusti cc/min × silindreid × duty% × 60 / 1000;  L/100km = L/h / kiirus × 100 */
 #define DASH_INJ_CC_MIN     630     /* ühe pihusti vooluhulk (cc/min, kütuse rõhul) */
 #define DASH_CYLINDERS      6       /* RB25DET: 2,5 L, 6 silindrit */
-#define DASH_FUEL_GAUGE_MAX 30      /* kütusekulu kella skaala lõpp (L/100km) */
 #define DASH_CLASSIC_SPEED_MAX 320  /* ANALOOG spidomeetri skaala lõpp (km/h) */
 #define DASH_CLASSIC_RPM_MAX 11000 /* ANALOOG tahhomeetri skaala lõpp (rpm), nagu originaalis */
 #define DASH_OIL_GAUGE_MAX  8       /* ANALOOG õlirõhu kella skaala lõpp (bar) */

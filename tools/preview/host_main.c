@@ -77,8 +77,8 @@ static void run(int ms){
 }
 /* hoia vilkumine "sees" faasis ja oota, kuni vaate nime teade kaob */
 static void settle(void){ run(1400); while(((g_fake_time_us/250000)%2)==1) run(5); while(((g_fake_time_us/250000)%2)==0) run(5); run(60); }
-static const char *NAMES[] = { "race", "race2", "tanav", "analoog", "analoog2", "kiirus", "0-100", "ring", "rada", "andmed", "seaded" };
-_Static_assert(sizeof(NAMES) / sizeof(NAMES[0]) == 11, "vaadete nimed");
+static const char *NAMES[] = { "race", "race2", "tanav", "analoog", "kiirus", "0-100", "ring", "rada", "andmed", "seaded" };
+_Static_assert(sizeof(NAMES) / sizeof(NAMES[0]) == 10, "vaadete nimed");
 int main(void){
   lv_init(); lv_tick_set_cb(tick);
   lv_display_t *d = lv_display_create(1024,600);
@@ -115,7 +115,7 @@ int main(void){
   gps_kmh = 0; run(1200);
 
   /* GPS ring: vaade RING, auto seisab joonel → "MÄRGI JOON", siis 5 ringi */
-  dash_ui_set_page(7); settle();
+  dash_ui_set_page(6); settle();
   touch_x = 920; touch_y = 467; touch_down = 1; run(100); touch_down = 0; run(100);
   const float lap_avg[5] = { 118, 124, 121, 126, 123 };
   double dist = 0;
@@ -142,7 +142,6 @@ int main(void){
   /* tänavarežiim: vasak suunatuli (põleb) + kaugtuled, läbisõit */
   g_set.road_mode = 1; lamps_set_test(LAMP_LEFT | LAMP_HIGH); stats_set_odo_km(123456);
   dash_ui_set_page(3); settle(); while ((g_fake_time_us / 333000) % 2) run(5); run(100); dump("4_analoog_tanavareziim.ppm");
-  dash_ui_set_page(4); settle(); while ((g_fake_time_us / 333000) % 2) run(5); run(100); dump("4_analoog2_tanavareziim.ppm");
   dash_ui_set_page(2); settle(); while ((g_fake_time_us / 333000) % 2) run(5); run(100); dump("4_tanav_tanavareziim.ppm");
   g_set.road_mode = 0; lamps_set_test(0);
   /* shift + hoiatus (ribaga; suur täisekraani hoiatus eraldi pildil) */

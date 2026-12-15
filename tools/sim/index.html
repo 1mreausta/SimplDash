@@ -68,7 +68,7 @@ for (const el of document.querySelectorAll('[data-mode]')) if (el.dataset.mode !
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const img = ctx.createImageData(1024, 600), px = new Uint32Array(img.data.buffer);
 const st = document.getElementById('status');
-const PAGES = ['RACE', 'TÄNAV', 'KIIRUS', 'RACE 2', 'ANALOOG', '0–100', 'RING', 'RADA', 'ANDMED', 'SEADED', 'ANALOOG 2'];
+const PAGES = ['RACE', 'TÄNAV', 'KIIRUS', 'RACE 2', 'ANALOOG', '0–100', 'RING', 'RADA', 'ANDMED', 'SEADED'];
 const SRC = ['ECU', 'GPS', 'AUTO'];
 let fps = 0, frames = 0, last = performance.now();
 

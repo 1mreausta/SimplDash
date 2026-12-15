@@ -1,9 +1,9 @@
 # Muudatused
 
-## Järgmine versioon (veel välja andmata)
-- Uus vaade **ANALOOG 2** (ANALOOG järel): spidomeeter ja tahhomeeter üle kogu ekraani, vesi ja õlirõhk alumistes
-  nurkades, kütusekulu pole, all keskel CHECK ENGINE tuli (põleb, kui ECU-l on veakood). Tänavarežiimis tuled
-  üleval ja läbisõit all kahe kella vahel.
+## v0.5.3 – 2026-12-15
+- **ANALOOG vaade uus:** spidomeeter ja tahhomeeter on palju suuremad (üle ekraani laiuse), vesi ja õlirõhk
+  alumistes nurkades osaliselt suurte peal, kütusekulu kella pole. All keskel **CHECK ENGINE** tuli (põleb, kui ECU-l
+  on veakood). Tänavarežiimis tuled üleval ja läbisõit all kahe kella vahel.
 
 ## v0.5.2 – 2026-12-02
 - **Parandus päris plaadil:** v0.5.1 ja vanemad taaskäivitusid plaadil ~3 s järel (ekraan vilkus valge / sinine /
