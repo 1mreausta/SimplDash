@@ -45,10 +45,12 @@ typedef struct {
     int8_t   road_mode;
     /* pöördepiir: siit alates on pöörded igal pool punased (kollane algab shift_start-ist); 0 = ECU-lt */
     int16_t  rev_limit;
+    /* KIIRENDUS vaate režiim: 0 = 0–100 km/h, 1 = 400 m (vahetatakse vaate nupuga) */
+    int8_t   accel_mode;
     /* UUED VÄLJAD SIIA (lõppu) ja uuenda SET_DATA_END */
 } dash_settings_t;
 /* salvestatakse ilma lõpu täitebaitideta, et järgmise versiooni uus väli ei satuks vanade täitebaitide kohale */
-#define SET_DATA_END (offsetof(dash_settings_t, rev_limit) + sizeof(int16_t))
+#define SET_DATA_END (offsetof(dash_settings_t, accel_mode) + sizeof(int8_t))
 
 extern dash_settings_t g_set;
 

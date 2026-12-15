@@ -11,12 +11,12 @@ rpm-based oil pressure curve, GPS lap timing with live delta, sectors and a trac
 phone (Wi-Fi) settings with over-the-air updates, and buttons that send CAN commands to the ECU. Documentation is in Estonian.*
 
 **Mis sees on:**
-- 10 vaadet (libistades), sh osutitega ANALOOG ning GPS-iga 0–100, RING ja RADA;
+- 12 vaadet (libistades), sh osutitega ANALOOG, öine ÖÖ, tulpadega TULBAD, kahe kandilise kaarega KOKPIT ning GPS-iga KIIRENDUS (0–100), RING ja RADA;
 - hoiatused (riba, punane raam, suur täisekraani hoiatus), õlirõhu miinimum pöörete järgi, KNOCK, hoiatuste logi;
 - GPS 10 Hz: kiirus, kell, 0–100 aeg, ringiajad, vahe parima ringiga, sektorid, raja kaart;
 - sõidulogi SD-kaardile (CSV), läbisõit, mootoritunnid, reisi kütusekulu;
 - seaded ekraanil ja telefonis (Wi-Fi), püsivara uuendus Wi-Fi kaudu;
-- **tänavarežiim:** ANALOOG ja TÄNAV vaates suunatuled, kaugtuled ja läbisõit (ANALOOG vaates ka CHECK ENGINE) (tuled otse plaadile, [juhend](docs/tanavareziim.md));
+- **tänavarežiim:** ANALOOG, ÖÖ ja TÄNAV vaates suunatuled ja kaugtuled, ANALOOG ja TÄNAV vaates läbisõit (ANALOOG ja ÖÖ vaates ka CHECK ENGINE) (tuled otse plaadile, [juhend](docs/tanavareziim.md));
 - MaxxECU lisakanalid ja nupud, mis saadavad ECU-le käske (launch, anti-lag, seade, boost, veojõud);
 - simulaator brauseris ja arvutis – kõike saab proovida ilma plaadita.
 
@@ -29,16 +29,24 @@ phone (Wi-Fi) settings with over-the-air updates, and buttons that send CAN comm
 | ![TÄNAV](docs/1_tanav.png) | ![TÄNAV tänavarežiimis](docs/4_tanav_tanavareziim.png) |
 | **ANALOOG** | **ANALOOG** (tänavarežiim) |
 | ![ANALOOG](docs/1_analoog.png) | ![ANALOOG tänavarežiimis](docs/4_analoog_tanavareziim.png) |
+| **ÖÖ** (öiseks sõiduks, tumepunane) | **ÖÖ** (tänavarežiim) |
+| ![ÖÖ](docs/1_oo.png) | ![ÖÖ tänavarežiimis](docs/4_oo_tanavareziim.png) |
+| **TULBAD** (6 püsttulpa, hoiatuse korral punane) | **KOKPIT** (tahho ja spidomeeter äärtes, keskel 10 näidikut) |
+| ![TULBAD](docs/1_tulbad.png) | ![KOKPIT](docs/1_kokpit.png) |
+| **KOKPIT** (tänavarežiim: suunatuled, kaugtuli, läbisõit) | |
+| ![KOKPIT tänavarežiimis](docs/4_kokpit_tanavareziim.png) | |
 | **KIIRUS** | **ANDMED** |
 | ![KIIRUS](docs/1_kiirus.png) | ![ANDMED](docs/1_andmed.png) |
 
 **GPS-iga** (vaated on nähtavad ainult siis, kui GPS on ühendatud):
 
-| 0–100 | RING |
+| KIIRENDUS (tulemus) | KIIRENDUS (start: kollased süttivad) |
 |---|---|
-| ![0–100](docs/1_0-100.png) | ![RING](docs/1_ring.png) |
-| **RADA** | |
-| ![RADA](docs/1_rada.png) | |
+| ![KIIRENDUS](docs/1_kiirendus.png) | ![KIIRENDUS start](docs/5_kiirendus_valmis.png) |
+| **KIIRENDUS** (400 m, sõit) | **KIIRENDUS** (400 m, tulemus) |
+| ![KIIRENDUS 400 m sõit](docs/5_kiirendus_400m_soit.png) | ![KIIRENDUS 400 m](docs/5_kiirendus_400m.png) |
+| **RING** | **RADA** |
+| ![RING](docs/1_ring.png) | ![RADA](docs/1_rada.png) |
 
 **Seaded ja hoiatused:**
 
@@ -116,7 +124,7 @@ Iga [reliisi](https://github.com/1mreausta/SimplDash/releases) juures on kaks fa
   Flash Address `0x0`, vali fail `simpldash-vX.Y.bin` → Program; või
 - **käsurealt:** `pip install esptool`, siis
   ```bash
-  esptool --chip esp32p4 write-flash 0x0 simpldash-v0.6.bin
+  esptool --chip esp32p4 write-flash 0x0 simpldash-v0.6.1.bin
   ```
 
 > **v0.3 või vanemalt v0.4-le: kindlasti USB kaudu, terve fail aadressile 0x0.** Versioonis 0.4 muutus välkmälu
@@ -175,7 +183,11 @@ moodul eirab võõraid. Moodul leitakse ise ka siis, kui tema kiirus on teadmata
 GPS-iga lisandub:
 - **kiiruse allikas** `DASH_SPEED_SOURCE` (`dash_config.h`): ECU, GPS või AUTO (GPS kui satelliidid olemas, muidu ECU);
 - **GPS ikoon** (roheline = asukoht olemas, kollane = otsib) ja **kell** (Eesti aeg, suveaeg automaatselt);
-- vaated **0–100** (kiirendusaeg, 0–60 vaheaeg, parim ja viimased), **RING** (ringiaja taimer:
+- vaated **KIIRENDUS** (0–100 aeg, 0–60 vaheaeg, parim ja viimased, pöörete riba ja drag-foorituled: peatu ≥ 1 s →
+  stage-tuled, kollased süttivad 0,5 s kaupa, siis roheline; aeg jookseb rohelisest ehk sisaldab reaktsiooniaega nagu
+  kiirendusrajal, liikumine enne rohelist = punane VALESTART; kui ei sõida, algab foor 5 s pärast uuesti; nupp
+  VAHETA lülitab **0–100 km/h** ja **400 m** režiimi vahel – 400 m režiimis on vaheaeg 0–100 ja tulemuse juures
+  lõpukiirus, distants arvutatakse GPS-kiirusest; mõlemal režiimil oma parim ja viimased, režiim jääb meelde), **RING** (ringiaja taimer:
   vajuta rajal start/finiš joonel *MÄRGI JOON*) ja **RADA**. Need vaated on nähtavad ainult siis, kui GPS on ühendatud.
 - **vahe parima ringiga** (suur roheline/punane number RING ja RADA vaates): võrdleb sama kohta rajal parima ringiga;
   **delta-riba** näitab sama graafiliselt (keskel 0, roheline vasakule = ees, punane paremale = maas, täis riba = 2 s)
@@ -207,8 +219,8 @@ Simulaatoris: nupud **GPS ühendatud** (G) ja **Kiirus: AUTO/ECU/GPS** (S); demo
 - **Süüte sisselülitamisel** näidatakse 2 s SimplDashi logo; shift-light'id süttivad järjest (tulede test) ja
   dash heleneb nähtavale samamoodi nagu vaadete vahetusel (`DASH_BOOT_MS`, 0 = kohe dash).
   Logo pilt tehakse fondist: `python3 tools/logo/make_boot_logo.py` → `main/boot_logo.c`.
-- **Libista vasakule / paremale** – järgmine / eelmine vaade (RACE → RACE 2 → TÄNAV → ANALOOG → KIIRUS → ANDMED;
-  GPS-iga lisaks 0–100, RING ja RADA). Vaateid saab peita: SEADED → VAATED.
+- **Libista vasakule / paremale** – järgmine / eelmine vaade (RACE → RACE 2 → TÄNAV → ANALOOG → ÖÖ → KIIRUS → TULBAD → KOKPIT → ANDMED;
+  GPS-iga lisaks KIIRENDUS, RING ja RADA). Vaateid saab peita: SEADED → VAATED.
 - **Libista ekraani ülaservast alla** – SEADED. Tagasi eelmisse vaatesse: libista vasakule/paremale või alt üles.
   Vahetus on sujuv (tumeneb ja heleneb, 0,3 s – `DASH_PAGE_FADE_MS`, 0 = kohe). Vaate nimi näidatakse hetkeks all keskel; viimane vaade jäetakse meelde ka pärast väljalülitamist.
 - **Füüsiline nupp** (valikuline, nt roolil) – järgmine vaade. Nupp GPIO ja GND vahele,
@@ -409,7 +421,7 @@ Joonistab kõik vaated, ka hoiatusega. Kasutab sama UI koodi – muuda disaini j
 | `main/can_rx.c` | TWAI (CAN) vastuvõtt, bus-off taastamine |
 | `main/dash_ui.c` | vaadete vahetus, puudutused, hoiatused |
 | `main/dash_common.c` | ühised vidinad (näidiku-plaat, olekulipud, fondid) |
-| `main/page_*.c` | vaated: race, gauges (TÄNAV), sweep (KIIRUS), street (RACE 2), classic (ANALOOG), accel (0–100), lap (RING), track (RADA), data (ANDMED), settings (SEADED); page_ecu.c = SEADED vaate ECU vahekaart |
+| `main/page_*.c` | vaated: race, gauges (TÄNAV), sweep (KIIRUS), street (RACE 2), classic (ANALOOG), accel (KIIRENDUS), lap (RING), track (RADA), data (ANDMED), settings (SEADED); page_ecu.c = SEADED vaate ECU vahekaart |
 | `main/settings.c`, `main/store.c` | ekraanil/telefonis muudetavad seaded ja püsimälu (NVS) |
 | `main/alarms.c` | hoiatused, õlirõhu kõver, ECU olekuhoiatused, hoiatuste logi |
 | `main/stats.c` | läbisõit, mootoritunnid, reis ja kütusekulu |

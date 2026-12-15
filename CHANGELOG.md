@@ -1,5 +1,33 @@
 # Muudatused
 
+## v0.6.1 – 2026-12-16
+- **Uus vaade KOKPIT:** kogu ekraani laiune ümarate nurkadega kandiline kontuur – vasak pool tahhomeeter
+  (0 all → 9000 üleval, punane ala pöördepiirist), parem pool spidomeeter (0–300 km/h), mõlemad alt üles täituvad;
+  kaarte sees pöörded ning käik ja kiirus, keskel 2 × 5 näidikut ribaga (hoiatuse korral punane). Ülemises süvendis
+  tänavarežiimis suunatuled ja kaugtuli, rajarežiimis olekulipud; alumises (kitsamas) süvendis läbisõit.
+  BMW digidashi stiilis: lai pidev riba (täide tumedast heledaks, punases alas tumepunane), õhuke
+  väliskontuur (süvendite nurgad teravad), valge osuti, punase ala kriipsud ja numbrid punased, suured pöörded ja kiirus, käik raamis kiiruse all, pöörete
+  kohal 6 shift-tuld, näidikud kaartidel, õrn taustaüleminek.
+- **Uus vaade TULBAD:** kuus püsttulpa (ülerõhk, õlirõhk, õli temp, vesi, AFR, aku), väärtus tulba kohal; hoiatuse
+  korral läheb tulp koos väärtusega punaseks. Üleval pöörete riba (kollane shift-alast, punane pöördepiiril,
+  vahetamise hetkel vilgub sinisena), pöörded, käik ja kiirus. Vaate saab SEADETES peita nagu teisi.
+- **KIIRUS:** pöörete kaare segmentidel on õrnalt ümarad nurgad (4,5 px).
+- **0–100 vaade on nüüd KIIRENDUS:**
+  - vasakul drag-foorituled: peatu ≥ 1 s → stage-tuled, kolm kollast 0,5 s kaupa, siis roheline. Aeg jookseb
+    rohelisest (sisaldab reaktsiooniaega, nagu kiirendusrajal); tulemuse juures on reaktsiooniaeg. Liikumine enne
+    rohelist = punane tuli ja VALESTART.
+  - kiiruse riba asemel pöörete riba (sinine, kollane alates „Kollane / esimene tuli“, punane üle pöördepiiri,
+    vilgub „Vaheta käiku“ pööretel); paremal kiirus ja pöörded numbrina.
+  - nupp VAHETA: **0–100 km/h** või **400 m** režiim (jääb meelde). 400 m: vaheaeg 0–100, tulemuse juures
+    lõpukiirus; distants GPS-kiirusest, sõidu ajal riba ja meetrid suure aja kohal. Kummalgi režiimil oma parim
+    ja viimased, NULLI nullib praeguse režiimi.
+  - VIIMASED kastis 8 viimast tulemust kahes veerus (varem 5, viies ei mahtunud ära).
+  - NB: aeg on nüüd reaktsiooniaja võrra pikem kui varem (varem jooksis aeg liikumise algusest).
+- **Uus vaade ÖÖ** (ANALOOG järel): öiseks tänavasõiduks ainult kiirus ja käik tumepunasena, üleval 5 shift-tuld
+  (süttivad „Kollane / esimene tuli“ pööretest, vilguvad „Vaheta käiku“ pööretel), all vesi, õlirõhk ja aku.
+  Kell ja GPS on peidus; hoiatuse korral läheb vastav väärtus heledaks ja tuleb tavaline hoiatusriba.
+  Tänavarežiimis lisaks kaugtuli, suunatuled ja CHECK ENGINE – kõik sama punasega.
+
 ## v0.6 – 2026-12-15
 - **Delta-riba ja ennustatud ringiaeg** (RING ja RADA vaade): riba keskel on 0, roheline kasvab vasakule (parimast
   ringist ees), punane paremale (maas), täis riba = 2 s. Ennustus = parim ring + praegune vahe. Riba on peidus, kuni

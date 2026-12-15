@@ -14,6 +14,83 @@
 #define ROT    150      /* kaar algab vasakult alt */
 #define SWEEP  240
 
+#define N_SEG     (DASH_RPM_MAX / 250)   /* segmente kaarel (eraldusjooned iga 250 rpm järel) */
+#define SEG_FILLET 4.5f                  /* segmendi nurkade ümarus (px) */
+
+/* Segmendi nurkade ümardus: iga eraldusjoone juures 4 nurka (2 külge × sise- ja välisserv), kaare otstes 2.
+ * Nurka joonistatakse taustavärviga "täide" – ruut miinus veerandring. LVGL-i kolmnurgad on täispiksli
+ * täpsusega (ujukomata) ja jätsid valgustatud segmendile sakke, seega arvutatakse iga nurga katvus
+ * (4×4 alamproovi pikslis) käivitusel väikeseks A8-maskiks ja joonistatakse see taustavärviga. */
+#define FIL_N  ((N_SEG + 1) * 4)
+#define FIL_SZ 16   /* ≥ 2·SEG_FILLET·√2 + 3 */
+static struct {
+    uint8_t px[FIL_SZ * FIL_SZ];
+    lv_image_dsc_t img;
+    int16_t x, y;
+} fil[FIL_N];
+static int n_fil;
+static int16_t fil_first[N_SEG + 2];   /* eraldusjoone i nurgad: fil[fil_first[i] .. fil_first[i+1]) */
+
+static void fillet_make(float cx, float cy, float e1x, float e1y, float e2x, float e2y)
+{
+    const float r = SEG_FILLET;
+    __typeof__(fil[0]) *f = &fil[n_fil++];
+    f->x = (int16_t)floorf(cx) - FIL_SZ / 2;
+    f->y = (int16_t)floorf(cy) - FIL_SZ / 2;
+    for (int py = 0; py < FIL_SZ; py++)
+        for (int px = 0; px < FIL_SZ; px++) {
+            int n = 0;
+            for (int sy = 0; sy < 4; sy++)
+                for (int sx = 0; sx < 4; sx++) {
+                    const float dx = f->x + px + (sx + 0.5f) / 4 - cx, dy = f->y + py + (sy + 0.5f) / 4 - cy;
+                    const float a = dx * e1x + dy * e1y, b = dx * e2x + dy * e2y;   /* nurga teljed */
+                    if (a >= -0.5f && b >= -0.5f && a < r && b < r && (r - a) * (r - a) + (r - b) * (r - b) > r * r) n++;
+                }
+            f->px[py * FIL_SZ + px] = (uint8_t)(n * 255 / 16);
+        }
+    f->img.header.magic = LV_IMAGE_HEADER_MAGIC;
+    f->img.header.cf = LV_COLOR_FORMAT_A8;
+    f->img.header.w = FIL_SZ;
+    f->img.header.h = FIL_SZ;
+    f->img.header.stride = FIL_SZ;
+    f->img.data_size = sizeof(f->px);
+    f->img.data = f->px;
+}
+
+static void fillets_init(void)
+{
+    if (n_fil) return;
+    for (int i = 0; i <= N_SEG; i++) {
+        fil_first[i] = (int16_t)n_fil;
+        const float ang = (ROT + (float)SWEEP * i / N_SEG) * (float)M_PI / 180;
+        const float ux = cosf(ang), uy = sinf(ang), tx = -uy, ty = ux;   /* u väljapoole, t nurga kasvu suunas */
+        const float hw = 1.0f;                                           /* pool eraldusjoone laiusest */
+        for (int side = -1; side <= 1; side += 2) {
+            if ((i == 0 && side < 0) || (i == N_SEG && side > 0)) continue;   /* kaare otsas ainult sissepoole */
+            for (int edge = 0; edge < 2; edge++) {
+                const float re = edge ? R - ARC_W : R, in = edge ? 1 : -1;     /* e1: serva juurest kaare sisse */
+                fillet_make(CX + re * ux + side * hw * tx, CY + re * uy + side * hw * ty,
+                            in * ux, in * uy, side * tx, side * ty);
+            }
+        }
+    }
+    fil_first[N_SEG + 1] = (int16_t)n_fil;
+}
+
+static void sep_draw(lv_event_t *e)
+{
+    const int i = (int)(intptr_t)lv_event_get_user_data(e);
+    lv_layer_t *layer = lv_event_get_layer(e);
+    lv_draw_image_dsc_t d;
+    lv_draw_image_dsc_init(&d);
+    d.recolor = C_BG;
+    for (int k = fil_first[i]; k < fil_first[i + 1]; k++) {
+        d.src = &fil[k].img;
+        lv_area_t a = { fil[k].x, fil[k].y, fil[k].x + FIL_SZ - 1, fil[k].y + FIL_SZ - 1 };
+        lv_draw_image(layer, &d, &a);
+    }
+}
+
 static const dash_tile_t TL[] = DASH_SWEEP_LEFT;
 static const dash_tile_t TR[] = DASH_SWEEP_RIGHT;
 #define N_TL (sizeof(TL) / sizeof(TL[0]))
@@ -99,7 +176,7 @@ static void create(lv_obj_t *scr)
     lv_obj_set_pos(seg, CX - R - 2, CY - R - 2);
     lv_scale_set_mode(seg, LV_SCALE_MODE_ROUND_INNER);
     lv_scale_set_range(seg, 0, DASH_RPM_MAX);
-    lv_scale_set_total_tick_count(seg, DASH_RPM_MAX / 250 + 1);
+    lv_scale_set_total_tick_count(seg, N_SEG + 1);
     lv_scale_set_major_tick_every(seg, 1);
     lv_scale_set_label_show(seg, false);
     lv_scale_set_angle_range(seg, SWEEP);
@@ -113,6 +190,21 @@ static void create(lv_obj_t *scr)
     lv_obj_set_style_line_color(seg, C_BG, LV_PART_INDICATOR);
     lv_obj_set_clickable(seg, false);
     lv_obj_set_scrollable(seg, false);
+    fillets_init();
+    for (int i = 0; i <= N_SEG; i++) {
+        const float a = (ROT + (float)SWEEP * i / N_SEG) * (float)M_PI / 180;
+        const int m = FIL_SZ;
+        int x0 = CX + (int)lroundf(fminf(R * cosf(a), (R - ARC_W) * cosf(a))) - m;
+        int x1 = CX + (int)lroundf(fmaxf(R * cosf(a), (R - ARC_W) * cosf(a))) + m;
+        int y0 = CY + (int)lroundf(fminf(R * sinf(a), (R - ARC_W) * sinf(a))) - m;
+        int y1 = CY + (int)lroundf(fmaxf(R * sinf(a), (R - ARC_W) * sinf(a))) + m;
+        lv_obj_t *o = lv_obj_create(scr);
+        lv_obj_remove_style_all(o);
+        lv_obj_set_pos(o, x0, y0);
+        lv_obj_set_size(o, x1 - x0 + 1, y1 - y0 + 1);
+        lv_obj_set_clickable(o, false);
+        lv_obj_add_event_cb(o, sep_draw, LV_EVENT_DRAW_MAIN, (void *)(intptr_t)i);
+    }
 
     lv_obj_t *s = lv_scale_create(scr);
     const int sr = R - ARC_W - 6;

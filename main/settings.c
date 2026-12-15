@@ -58,6 +58,7 @@ static void defaults(dash_settings_t *c)
     c->can_tx_on = DASH_CAN_TX_ON;
     c->road_mode = DASH_ROAD_MODE;
     c->rev_limit = 0;   /* ECU-lt */
+    c->accel_mode = 0;  /* 0–100 */
 }
 
 void settings_set_pages(const char *const *names, const uint8_t *ids, int n)

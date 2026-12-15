@@ -66,7 +66,8 @@ typedef struct {
 } dash_page_t;
 
 extern const dash_page_t page_race, page_gauges, page_sweep, page_street, page_data,
-                         page_accel, page_lap, page_classic, page_track, page_settings;
+                         page_accel, page_lap, page_classic, page_track, page_settings,
+                         page_night, page_bars, page_cockpit;
 /* ECU nuppude paneel (SEADED vaate vahekaart, page_ecu.c) */
 void ecu_panel_create(lv_obj_t *parent);
 void ecu_panel_update(const dash_state_t *s);
@@ -144,10 +145,13 @@ void dash_flags_update(dash_flags_t *f, const dash_state_t *s);
 /* Tänavarežiimi märgutuled (SEADED → Režiim = TÄNAV): nooled (rohelised) ja kaugtuled (sinine).
  * h = kõrgus, laius h × 1,3; *_x = vasak serv. AINULT RADA režiimis peidus. */
 typedef struct {
-    lv_obj_t *o[3];
-    int8_t    on[3], shown;
+    lv_obj_t  *o[3];
+    int8_t     on[3], shown;
+    lv_color_t col_on[3], col_off;   /* vaikimisi rohelised nooled, sinine kaugtuli */
 } dash_lamps_t;
 void dash_lamps_create(dash_lamps_t *l, lv_obj_t *parent, int left_x, int right_x, int high_x, int y, int h);
+/* kõik tuled ühte värvi (nt ÖÖ vaade): on = põlev, off = kustunud */
+void dash_lamps_tint(dash_lamps_t *l, lv_color_t on, lv_color_t off);
 void dash_lamps_update(dash_lamps_t *l, const dash_state_t *s);
 /* Läbisõit tekstina: "123 456 km" */
 void dash_fmt_odo(char *buf, size_t cap);

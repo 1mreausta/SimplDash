@@ -426,8 +426,19 @@ void dash_lamps_create(dash_lamps_t *l, lv_obj_t *parent, int left_x, int right_
         lv_obj_set_hidden(o, true);
         l->o[i] = o;
         l->on[i] = 0;
+        l->col_on[i] = lv_color_hex(i == 2 ? 0x2F7BFF : 0x22E06B);
     }
+    l->col_off = C_LAMP_OFF;
     l->shown = 0;
+}
+
+void dash_lamps_tint(dash_lamps_t *l, lv_color_t on, lv_color_t off)
+{
+    for (int i = 0; i < 3; i++) {
+        l->col_on[i] = on;
+        lv_obj_set_style_text_color(l->o[i], l->on[i] ? on : off, 0);
+    }
+    l->col_off = off;
 }
 
 void dash_lamps_update(dash_lamps_t *l, const dash_state_t *s)
@@ -438,11 +449,10 @@ void dash_lamps_update(dash_lamps_t *l, const dash_state_t *s)
         l->shown = show;
     }
     if (!show) return;
-    static const uint32_t COL[3] = { 0x22E06B, 0x22E06B, 0x2F7BFF };
     for (int i = 0; i < 3; i++) {
         const int8_t on = (s->lamps >> i) & 1;
         if (on == l->on[i]) continue;
-        lv_obj_set_style_text_color(l->o[i], on ? lv_color_hex(COL[i]) : C_LAMP_OFF, 0);
+        lv_obj_set_style_text_color(l->o[i], on ? l->col_on[i] : l->col_off, 0);
         l->on[i] = on;
     }
 }

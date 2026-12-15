@@ -111,7 +111,7 @@ typedef struct {
  *   2 TÄNAV   – kaks ümarat kella (pöörded + kiirus), keskel põhinäidud
  *   3 ANALOOG – osutitega kellad: vesi, kütusekulu | spido, tahho | õlirõhk
  *   4 KIIRUS  – suur kaartahhomeeter, kiirus keskel, 6 näidikut külgedel
- *   5 0–100   – kiirendusaeg (ainult GPS-iga)
+ *   5 KIIRENDUS – 0–100 aeg foorituledega (ainult GPS-iga)
  *   6 RING    – ringiaja taimer, vahe parimaga, sektorid (ainult GPS-iga)
  *   7 RADA    – raja kaart ja sektorite tabel (ainult GPS-iga)
  *   8 ANDMED  – kõik väärtused koos min/max tippudega
@@ -206,6 +206,30 @@ typedef struct {
     { SIG_BOOST_BAR, "ÜLERÕHK", "bar", 2, 1.0f, -1, 2.5f }, \
     { SIG_AFR,       "AFR",     "",    1, 1.0f, 10, 18 }, \
     { SIG_CLT,       "VESI",    "°C",  0, 1.0f, 40, 120 }, \
+}
+
+/* TULBAD: kuus püsttulpa vasakult paremale (riba skaala = bar_min..bar_max) */
+#define DASH_BARS { \
+    { SIG_BOOST_BAR, "ÜLERÕHK",  "bar", 2, 1.0f,  -1, 2.5f }, \
+    { SIG_OIL_PRESS, "ÕLI RÕHK", "bar", 1, 0.01f,  0, 7 }, \
+    { SIG_OIL_TEMP,  "ÕLI TEMP", "°C",  0, 1.0f,  40, 150 }, \
+    { SIG_CLT,       "VESI",     "°C",  0, 1.0f,  40, 120 }, \
+    { SIG_AFR,       "AFR",      "",    1, 1.0f,  10, 18 }, \
+    { SIG_BATT,      "AKU",      "V",   1, 1.0f,  10, 15 }, \
+}
+
+/* KOKPIT: keskel 2 veergu × 5 rida (vasak veerg ülevalt alla, siis parem); riba skaala = bar_min..bar_max */
+#define DASH_COCKPIT { \
+    { SIG_OIL_TEMP,   "ÕLI TEMP",  "°C",  0, 1.0f,  40, 150 }, \
+    { SIG_OIL_PRESS,  "ÕLI RÕHK",  "bar", 1, 0.01f, 0,  7 }, \
+    { SIG_FUEL_PRESS, "KÜTUS",     "bar", 1, 0.01f, 0,  6 }, \
+    { SIG_CLT,        "VESI",      "°C",  0, 1.0f,  40, 120 }, \
+    { SIG_IAT,        "SISSELASE", "°C",  0, 1.0f,  0,  80 }, \
+    { SIG_AFR,        "AFR",       "",    1, 1.0f,  10, 18 }, \
+    { SIG_BOOST_BAR,  "ÜLERÕHK",   "bar", 2, 1.0f,  -1, 2.5f }, \
+    { SIG_FUEL_DUTY,  "INJ. DUTY", "%",   0, 1.0f,  0,  100 }, \
+    { SIG_ETHANOL,    "ETANOOL",   "%",   0, 1.0f,  0,  100 }, \
+    { SIG_BATT,       "AKU",       "V",   1, 1.0f,  10, 15 }, \
 }
 
 /* RACE 2: keskmine ruudustik (2 rida × 3) */

@@ -57,9 +57,9 @@
 </div>
 <div id="status">ühendan…</div>
 <div class="help" data-mode="http">Hiir = puuteekraan: <b>libista</b> vasakule/paremale = vaade · <b>ülaservast alla</b> = SEADED · <b>klõps</b> = heledus ·
-  <b>hoia 3 s</b> = demorežiim · GPS-iga lisanduvad vaated 0–100, RING ja RADA ning kell · ANDMED vaates „NULLI TIPUD“ nupp töötab klõpsuga · SEADED vaates ECU nupud, seaded, sõit ja hoiatuste logi · <a href="/web" target="_blank">telefoni veebileht</a> (plaadil Wi-Fi kaudu).</div>
+  <b>hoia 3 s</b> = demorežiim · GPS-iga lisanduvad vaated KIIRENDUS, RING ja RADA ning kell · ANDMED vaates „NULLI TIPUD“ nupp töötab klõpsuga · SEADED vaates ECU nupud, seaded, sõit ja hoiatuste logi · <a href="/web" target="_blank">telefoni veebileht</a> (plaadil Wi-Fi kaudu).</div>
 <div class="help" data-mode="wasm">Sama kood, mis jookseb päris dashi plaadil (ESP32-P4), siin brauseris (WebAssembly). Hiir = puuteekraan: <b>libista</b> vasakule/paremale = vaade · <b>ülaservast alla</b> = SEADED · <b>klõps</b> = heledus ·
-  <b>hoia 3 s</b> = demorežiim · GPS-iga lisanduvad vaated 0–100, RING ja RADA ning kell · ANDMED vaates „NULLI TIPUD“ nupp töötab klõpsuga · SEADED vaates ECU nupud, seaded, sõit ja hoiatuste logi. · <a href="https://github.com/1mreausta/SimplDash">GitHub</a></div>
+  <b>hoia 3 s</b> = demorežiim · GPS-iga lisanduvad vaated KIIRENDUS, RING ja RADA ning kell · ANDMED vaates „NULLI TIPUD“ nupp töötab klõpsuga · SEADED vaates ECU nupud, seaded, sõit ja hoiatuste logi. · <a href="https://github.com/1mreausta/SimplDash">GitHub</a></div>
 <script>
 /* Üks leht mõlemale simulaatorile: "http" = tools/sim (Maci server), "wasm" = tools/web (GitHub Pages).
  * Ehitusskript asendab __SIM_MODE__. */
@@ -68,7 +68,7 @@ for (const el of document.querySelectorAll('[data-mode]')) if (el.dataset.mode !
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const img = ctx.createImageData(1024, 600), px = new Uint32Array(img.data.buffer);
 const st = document.getElementById('status');
-const PAGES = ['RACE', 'TÄNAV', 'KIIRUS', 'RACE 2', 'ANALOOG', '0–100', 'RING', 'RADA', 'ANDMED', 'SEADED'];
+const PAGES = ['RACE', 'TÄNAV', 'KIIRUS', 'RACE 2', 'ANALOOG', 'KIIRENDUS', 'RING', 'RADA', 'ANDMED', 'SEADED', 'ÖÖ', 'TULBAD', 'KOKPIT'];
 const SRC = ['ECU', 'GPS', 'AUTO'];
 let fps = 0, frames = 0, last = performance.now();
 

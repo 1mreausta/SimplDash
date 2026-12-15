@@ -184,7 +184,7 @@ void demo_step(void)
             if (speed <= 5) { speed = 0; phase = 2; idle_since = t; }
         } else {
             tps = 2;
-            if (t - idle_since > 2.5f) { phase = 0; gear = 1; }
+            if (t - idle_since > 3.4f) { phase = 0; gear = 1; }   /* KIIRENDUS: roheline ~3 s pärast peatumist */
         }
         rpm = fmaxf(950, rpm_for(speed, gear));
         if (phase == 2) { rpm = 950 + 30 * sinf(t * 3); }

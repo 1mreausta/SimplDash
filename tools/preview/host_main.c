@@ -77,8 +77,8 @@ static void run(int ms){
 }
 /* hoia vilkumine "sees" faasis ja oota, kuni vaate nime teade kaob */
 static void settle(void){ run(1400); while(((g_fake_time_us/250000)%2)==1) run(5); while(((g_fake_time_us/250000)%2)==0) run(5); run(60); }
-static const char *NAMES[] = { "race", "race2", "tanav", "analoog", "kiirus", "0-100", "ring", "rada", "andmed", "seaded" };
-_Static_assert(sizeof(NAMES) / sizeof(NAMES[0]) == 10, "vaadete nimed");
+static const char *NAMES[] = { "race", "race2", "tanav", "analoog", "oo", "kiirus", "tulbad", "kokpit", "kiirendus", "ring", "rada", "andmed", "seaded" };
+_Static_assert(sizeof(NAMES) / sizeof(NAMES[0]) == 13, "vaadete nimed");
 int main(void){
   lv_init(); lv_tick_set_cb(tick);
   lv_display_t *d = lv_display_create(1024,600);
@@ -104,18 +104,25 @@ int main(void){
   v[SIG_RPM]=950; v[SIG_SPEED]=0; v[SIG_CLT]=84; v[SIG_MAP]=35; v[SIG_TPS]=2; run(100);
   v[SIG_RPM]=r0; v[SIG_SPEED]=147; v[SIG_CLT]=91; v[SIG_MAP]=210; v[SIG_TPS]=100;
 
-  /* GPS 0–100: neli katset erineva kiirendusega (seisab 1,5 s, kiirendab, pidurdab) */
+  /* GPS KIIRENDUS: kuus katset erineva kiirendusega (seisab, sõidab ~0,4 s pärast rohelist, pidurdab) */
   gps_x = 70; gps_y = -125; gps_course = 0;
-  const float accel[4] = { 20.6f, 21.9f, 21.2f, 22.4f };   /* km/h sekundis */
-  for (int k = 0; k < 4; k++) {
-    gps_kmh = 0; run(1500);
+  const float accel[6] = { 20.1f, 20.9f, 20.6f, 21.9f, 21.2f, 22.4f };   /* km/h sekundis */
+  for (int k = 0; k < 6; k++) {
+    gps_kmh = 0; run(3500);
     for (float v0 = 0; v0 < 110; ) { v0 += accel[k] / 10 * (1 - v0 / 260); gps_kmh = v0; run(100); }
     for (float v0 = 110; v0 > 0; v0 -= 4) { gps_kmh = v0; run(100); }
   }
   gps_kmh = 0; run(1200);
+  dash_ui_set_page(8); run(1200); dump("5_kiirendus_valmis.ppm");   /* foorituled: kollased süttivad */
+  /* 400 m režiim: üks sõit (~14 s), lõpp-pilt */
+  g_set.accel_mode = 1; gps_kmh = 5; run(300); gps_kmh = 0; run(3500);   /* seis → foor → roheline */
+  for (float v0 = 0, tt = 0; tt < 16; tt += 0.1f) { v0 += 21.0f / 10 * (1 - v0 / 260); gps_kmh = v0; run(100); if (tt > 9.95f && tt < 10.05f) dump("5_kiirendus_400m_soit.ppm"); }
+  gps_kmh = 150; run(300); dump("5_kiirendus_400m.ppm");
+  for (float v0 = 150; v0 > 0; v0 -= 5) { gps_kmh = v0; run(100); }
+  g_set.accel_mode = 0; gps_kmh = 0; run(1200);
 
   /* GPS ring: vaade RING, auto seisab joonel → "MÄRGI JOON", siis 5 ringi */
-  dash_ui_set_page(6); settle();
+  dash_ui_set_page(9); settle();
   touch_x = 920; touch_y = 467; touch_down = 1; run(100); touch_down = 0; run(100);
   const float lap_avg[5] = { 118, 124, 121, 126, 123 };
   double dist = 0;
@@ -142,6 +149,8 @@ int main(void){
   /* tänavarežiim: vasak suunatuli (põleb) + kaugtuled, läbisõit */
   g_set.road_mode = 1; lamps_set_test(LAMP_LEFT | LAMP_HIGH); stats_set_odo_km(123456);
   dash_ui_set_page(3); settle(); while ((g_fake_time_us / 333000) % 2) run(5); run(100); dump("4_analoog_tanavareziim.ppm");
+  dash_ui_set_page(4); settle(); while ((g_fake_time_us / 333000) % 2) run(5); run(100); dump("4_oo_tanavareziim.ppm");
+  dash_ui_set_page(7); settle(); while ((g_fake_time_us / 333000) % 2) run(5); run(100); dump("4_kokpit_tanavareziim.ppm");
   dash_ui_set_page(2); settle(); while ((g_fake_time_us / 333000) % 2) run(5); run(100); dump("4_tanav_tanavareziim.ppm");
   g_set.road_mode = 0; lamps_set_test(0);
   /* shift + hoiatus (ribaga; suur täisekraani hoiatus eraldi pildil) */

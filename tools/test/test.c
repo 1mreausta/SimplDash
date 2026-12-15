@@ -85,6 +85,25 @@ static void test_lap_line(void)
     CHECK(lap_info()->done == 0);
 }
 
+/* 400 m: distants GPS-kiirusest, sihi ületamise koht lõigul */
+static void test_drag_dist(void)
+{
+    float d = 0;
+    CHECK(accel_dist_step(&d, 0, 36, 1, 400) < 0);          /* 0 → 10 m/s: 5 m */
+    NEAR(d, 5, 0.01f);
+    d = 395;
+    float f = accel_dist_step(&d, 36, 36, 1, 400);           /* 10 m/s ühtlaselt: 5 m pärast pool lõiku */
+    NEAR(f, 0.5f, 0.01f);
+    d = 390;
+    f = accel_dist_step(&d, 0, 72, 1, 400);                  /* 0 → 20 m/s: 10 m, 400 täpselt lõpus */
+    NEAR(f, 1.0f, 0.01f);
+    d = 399;
+    f = accel_dist_step(&d, 0, 72, 1, 400);                  /* kiirenev: 1 m läbitakse x²·10 = 1 → x ≈ 0,316 */
+    NEAR(f, 0.316f, 0.01f);
+    d = 401;
+    CHECK(accel_dist_step(&d, 36, 36, 1, 400) < 0);          /* juba üle – teist korda ei lõpeta */
+}
+
 static void test_delta_px(void)
 {
     CHECK(dash_delta_px(0, 2, 200) == 0);
@@ -249,6 +268,7 @@ int main(void)
     test_decoder();
     test_oil_curve();
     test_lap_line();
+    test_drag_dist();
     test_delta_px();
     test_settings_input();
     test_text_cache();
