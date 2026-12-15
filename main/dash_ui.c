@@ -35,11 +35,13 @@ static const uint8_t BRIGHT[] = DASH_BRIGHTNESS_LEVELS;
 /* Libistamise lävi (px) ja puudutuse lubatud liikumine */
 #define SWIPE_MIN_PX  90
 #define TAP_MAX_PX    30
+#define TOP_ZONE_PX   120   /* SEADED avaneb libistusega alla, mis algab ekraani ülaservast */
 
 static struct {
     dash_ui_cfg_t cfg;
     lv_obj_t *page_obj[N_PAGES];
     int       page;
+    int       ret_page;      /* kuhu SEADED vaatest tagasi minnakse */
     int       pending_step;
     lv_obj_t *warn_box, *warn_lbl, *alarm_frame;
     char      warn_txt[96];
@@ -74,7 +76,7 @@ static void show_toast(void)
 {
     lv_label_set_text(ui.toast_lbl, PAGES[ui.page]->name);
     for (int i = 0; i < N_PAGES; i++) {
-        lv_obj_set_hidden(ui.toast_dots[i], !ui.avail[i] && i != ui.page);
+        lv_obj_set_hidden(ui.toast_dots[i], (!ui.avail[i] && i != ui.page) || PAGES[i] == &page_settings);
         lv_obj_set_style_bg_color(ui.toast_dots[i], i == ui.page ? C_ACCENT : lv_color_hex(0x3A414B), 0);
     }
     lv_obj_set_hidden(ui.toast, false);
@@ -250,19 +252,37 @@ int dash_ui_page_count(void)
     return N_PAGES;
 }
 
-/* järgmine saadaval vaade suunas dir (GPS-vaated jäävad vahele, kui GPS-i pole) */
+static bool is_settings(int page)
+{
+    return PAGES[page] == &page_settings;
+}
+
+/* järgmine saadaval vaade suunas dir (GPS-vaated jäävad vahele, kui GPS-i pole; SEADED pole järjekorras) */
 static int page_from(int from, int dir)
 {
     int p = from;
     for (int i = 0; i < N_PAGES; i++) {
         p = ((p + dir) % N_PAGES + N_PAGES) % N_PAGES;
-        if (ui.avail[p]) return p;
+        if (ui.avail[p] && !is_settings(p)) return p;
     }
     return from;
 }
 
+/* SEADED: avaneb ülevalt alla libistades, tagasi eelmisse vaatesse */
+static void open_settings(void)
+{
+    int t = target_page();
+    if (is_settings(t)) return;
+    ui.ret_page = t;
+    for (int i = 0; i < N_PAGES; i++) if (is_settings(i)) dash_ui_set_page(i);
+}
+
 static void page_step(int steps)
 {
+    if (is_settings(target_page())) {
+        dash_ui_set_page(ui.ret_page);
+        return;
+    }
     int p = target_page();
     for (int i = 0; i < abs(steps) && i < N_PAGES; i++) p = page_from(p, steps > 0 ? 1 : -1);
     dash_ui_set_page(p);
@@ -331,8 +351,15 @@ static void on_screen_event(lv_event_t *e)
         int64_t ms = (esp_timer_get_time() - ui.press_start_us) / 1000;
         int dx = pt.x - ui.press_pt.x, dy = pt.y - ui.press_pt.y;
         if (abs(dx) >= SWIPE_MIN_PX && abs(dx) > abs(dy)) {
-            /* libistamine: vasakule = järgmine vaade */
+            /* libistamine: vasakule = järgmine vaade (SEADED vaatest tagasi eelmisse) */
             page_step(dx < 0 ? 1 : -1);
+        } else if (dy >= SWIPE_MIN_PX && dy > abs(dx) && ui.press_pt.y < TOP_ZONE_PX) {
+            /* ülevalt alla: SEADED */
+            open_settings();
+        } else if (-dy >= SWIPE_MIN_PX && -dy > abs(dx) && ui.press_pt.y > H - TOP_ZONE_PX &&
+                   is_settings(target_page())) {
+            /* SEADED vaates alt üles: tagasi */
+            dash_ui_set_page(ui.ret_page);
         } else if (abs(dx) > TAP_MAX_PX || abs(dy) > TAP_MAX_PX) {
             /* pooleli jäänud libistus – ei tee midagi */
         } else if (!on_bg) {

@@ -29,8 +29,9 @@ static struct {
     int      n_pts, drawn_ref;     /* mitme punktiga võrdlusringi järgi on joonistatud */
     const lap_pt_t *drawn_buf;
     float    minx, miny, k;        /* meetrid → pikslid */
-    lv_obj_t *time, *delta, *best, *sect[LAP_N_SECT][3];
-    char     t_time[16], t_delta[16], t_best[16], t_msg[64], t_sect[LAP_N_SECT][3][12];
+    lv_obj_t *time, *delta, *best, *pred, *sect[LAP_N_SECT][3];
+    dash_delta_bar_t dbar;
+    char     t_time[16], t_delta[16], t_best[16], t_pred[16], t_msg[64], t_sect[LAP_N_SECT][3][12];
     int8_t   dcol;
 } p;
 
@@ -193,6 +194,9 @@ static void create(lv_obj_t *scr)
     p.time = small(scr, x, 34, 76, C_TEXT, "0:00.00");
     small(scr, x, 130, 20, C_DIM, "VAHE PARIMAGA");
     p.delta = small(scr, x, 150, 64, C_DIM, "--");
+    small(scr, x + 200, 130, 20, C_DIM, "ENNUSTUS");
+    p.pred = small(scr, x + 200, 166, 40, C_TEXT, "--");
+    dash_delta_bar_create(&p.dbar, scr, x, 224, W - 12 - x, 8);
     p.dcol = -1;
     small(scr, x, 236, 20, C_DIM, "PARIM RING");
     p.best = small(scr, x, 256, 44, C_YELLOW, "--");
@@ -274,6 +278,10 @@ static void update(const dash_state_t *s)
         snprintf(buf, 16, "--");
     }
     dash_set_text_if(p.delta, p.t_delta, sizeof(p.t_delta), buf);
+    dash_delta_bar_set(&p.dbar, L->running && L->delta_ok, L->delta);
+    if (L->running && L->delta_ok && L->best > 0) dash_fmt_time(L->best + L->delta, true, buf, 16);
+    else snprintf(buf, 16, "--");
+    dash_set_text_if(p.pred, p.t_pred, sizeof(p.t_pred), buf);
     if (dc != p.dcol) {
         lv_obj_set_style_text_color(p.delta, dc == 1 ? C_GREEN : dc == 2 ? C_RED : C_DIM, 0);
         p.dcol = dc;

@@ -94,8 +94,9 @@ static void create(lv_obj_t *scr)
     lv_obj_set_style_arc_opa(p.arc, LV_OPA_TRANSP, LV_PART_MAIN);
     /* kaar segmentideks: taustavärvi jooned iga 250 rpm järel üle kaare laiuse */
     lv_obj_t *seg = lv_scale_create(scr);
-    lv_obj_set_size(seg, 2 * R, 2 * R);
-    lv_obj_set_pos(seg, CX - R, CY - R);
+    /* jooned ulatuvad kaarest 2 px üle mõlemalt servalt, et pehmendatud serv ei jätaks otsa õhukest riba */
+    lv_obj_set_size(seg, 2 * (R + 2), 2 * (R + 2));
+    lv_obj_set_pos(seg, CX - R - 2, CY - R - 2);
     lv_scale_set_mode(seg, LV_SCALE_MODE_ROUND_INNER);
     lv_scale_set_range(seg, 0, DASH_RPM_MAX);
     lv_scale_set_total_tick_count(seg, DASH_RPM_MAX / 250 + 1);
@@ -107,8 +108,8 @@ static void create(lv_obj_t *scr)
     lv_obj_set_style_border_width(seg, 0, 0);
     lv_obj_set_style_pad_all(seg, 0, 0);
     lv_obj_set_style_arc_opa(seg, LV_OPA_TRANSP, LV_PART_MAIN);
-    lv_obj_set_style_length(seg, ARC_W + 1, LV_PART_INDICATOR);
-    lv_obj_set_style_line_width(seg, 3, LV_PART_INDICATOR);
+    lv_obj_set_style_length(seg, ARC_W + 4, LV_PART_INDICATOR);
+    lv_obj_set_style_line_width(seg, 2, LV_PART_INDICATOR);
     lv_obj_set_style_line_color(seg, C_BG, LV_PART_INDICATOR);
     lv_obj_set_clickable(seg, false);
     lv_obj_set_scrollable(seg, false);

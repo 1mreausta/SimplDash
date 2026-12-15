@@ -1,5 +1,20 @@
 # Muudatused
 
+## v0.6 – 2026-12-15
+- **Delta-riba ja ennustatud ringiaeg** (RING ja RADA vaade): riba keskel on 0, roheline kasvab vasakule (parimast
+  ringist ees), punane paremale (maas), täis riba = 2 s. Ennustus = parim ring + praegune vahe. Riba on peidus, kuni
+  vahet pole teada (esimene ring, rajalt kaugel).
+- **SEADED** pole enam vaadete järjekorras: see avaneb ekraani ülaservast alla libistades, tagasi eelmisse vaatesse
+  libistusega vasakule/paremale või alt üles.
+- **ANALOOG:** spidomeetril on 50 km/h juures pikem punane kriips; osutid (eriti õlirõhk) liiguvad sujuvalt
+  0,1° kaupa, mitte 1 bar hüpetega.
+- **ANALOOG:** spidomeetri ja tahhomeetri osutid on ~40 % paksemad.
+- **ANALOOG:** CHECK ENGINE tuli on nähtav ainult tänavarežiimis (nagu läbisõit).
+- **Logi graafik telefonis:** veebilehe Logid all on iga faili juures „Graafik“. Näitab valitud kanaleid ajas
+  (vaikimisi pöörded, kiirus, ülerõhk, AFR), puudutusega näeb väärtusi, „+“/„−“ suurendab. Piigid ei kao ka
+  pika sõidu korral (igas punktis min ja max).
+- **KIIRUS:** pöörete kaare segmentide jooned on peenemad (3 → 2 px) ja ulatuvad kaare servast servani.
+
 ## v0.5.4 – 2026-12-15
 - KIIRUS vaade: kaar, külgede näidikud ja käik on ekraani keskel (varem allservas, üleval jäi tühi ruum).
   Pöörete kaar on jaotatud segmentideks (joon iga 250 rpm järel) ja kaare taust näitab tsoone tumedalt: sinine,

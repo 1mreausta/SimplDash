@@ -24,7 +24,7 @@ DARK = (0xA8, 0x10, 0x10)     # alumine serv
 
 # nimi, tipu kaugus teljest, saba pikkus, laius: saba otsas, teljel, tipus
 NEEDLES = [
-    ("needle_big", 153, 38, 5.0, 6.5, 3.2),
+    ("needle_big", 153, 38, 6.5, 9.0, 4.4),
     ("needle_small", 64, 26, 4.5, 7.5, 1.6),
 ]
 

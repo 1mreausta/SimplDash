@@ -16,7 +16,7 @@ phone (Wi-Fi) settings with over-the-air updates, and buttons that send CAN comm
 - GPS 10 Hz: kiirus, kell, 0–100 aeg, ringiajad, vahe parima ringiga, sektorid, raja kaart;
 - sõidulogi SD-kaardile (CSV), läbisõit, mootoritunnid, reisi kütusekulu;
 - seaded ekraanil ja telefonis (Wi-Fi), püsivara uuendus Wi-Fi kaudu;
-- **tänavarežiim:** ANALOOG ja TÄNAV vaates suunatuled, kaugtuled ja läbisõit (tuled otse plaadile, [juhend](docs/tanavareziim.md));
+- **tänavarežiim:** ANALOOG ja TÄNAV vaates suunatuled, kaugtuled ja läbisõit (ANALOOG vaates ka CHECK ENGINE) (tuled otse plaadile, [juhend](docs/tanavareziim.md));
 - MaxxECU lisakanalid ja nupud, mis saadavad ECU-le käske (launch, anti-lag, seade, boost, veojõud);
 - simulaator brauseris ja arvutis – kõike saab proovida ilma plaadita.
 
@@ -116,7 +116,7 @@ Iga [reliisi](https://github.com/1mreausta/SimplDash/releases) juures on kaks fa
   Flash Address `0x0`, vali fail `simpldash-vX.Y.bin` → Program; või
 - **käsurealt:** `pip install esptool`, siis
   ```bash
-  esptool --chip esp32p4 write-flash 0x0 simpldash-v0.5.4.bin
+  esptool --chip esp32p4 write-flash 0x0 simpldash-v0.6.bin
   ```
 
 > **v0.3 või vanemalt v0.4-le: kindlasti USB kaudu, terve fail aadressile 0x0.** Versioonis 0.4 muutus välkmälu
@@ -178,6 +178,8 @@ GPS-iga lisandub:
 - vaated **0–100** (kiirendusaeg, 0–60 vaheaeg, parim ja viimased), **RING** (ringiaja taimer:
   vajuta rajal start/finiš joonel *MÄRGI JOON*) ja **RADA**. Need vaated on nähtavad ainult siis, kui GPS on ühendatud.
 - **vahe parima ringiga** (suur roheline/punane number RING ja RADA vaates): võrdleb sama kohta rajal parima ringiga;
+  **delta-riba** näitab sama graafiliselt (keskel 0, roheline vasakule = ees, punane paremale = maas, täis riba = 2 s)
+  ja **ennustus** = parim ring + praegune vahe (mis aeg tuleb, kui sõidad ülejäänud ringi nagu parimal ringil);
 - **sektorid** S1–S3: esimese täisringi järel jagatakse rada kolmeks, iga sektori aeg ja parim (\* = parim sektor);
 - **RADA** vaates raja kaart parima ringi järgi, auto asukoht, start/finiš (valge) ja sektorite piirid (kollased 1, 2);
   nupud **MÄRGI START**, **SEKTORID** (piirid kaardil puudutusega) ja **AUTO**;
@@ -205,8 +207,9 @@ Simulaatoris: nupud **GPS ühendatud** (G) ja **Kiirus: AUTO/ECU/GPS** (S); demo
 - **Süüte sisselülitamisel** näidatakse 2 s SimplDashi logo; shift-light'id süttivad järjest (tulede test) ja
   dash heleneb nähtavale samamoodi nagu vaadete vahetusel (`DASH_BOOT_MS`, 0 = kohe dash).
   Logo pilt tehakse fondist: `python3 tools/logo/make_boot_logo.py` → `main/boot_logo.c`.
-- **Libista vasakule / paremale** – järgmine / eelmine vaade (RACE → RACE 2 → TÄNAV → ANALOOG → KIIRUS → ANDMED → SEADED;
+- **Libista vasakule / paremale** – järgmine / eelmine vaade (RACE → RACE 2 → TÄNAV → ANALOOG → KIIRUS → ANDMED;
   GPS-iga lisaks 0–100, RING ja RADA). Vaateid saab peita: SEADED → VAATED.
+- **Libista ekraani ülaservast alla** – SEADED. Tagasi eelmisse vaatesse: libista vasakule/paremale või alt üles.
   Vahetus on sujuv (tumeneb ja heleneb, 0,3 s – `DASH_PAGE_FADE_MS`, 0 = kohe). Vaate nimi näidatakse hetkeks all keskel; viimane vaade jäetakse meelde ka pärast väljalülitamist.
 - **Füüsiline nupp** (valikuline, nt roolil) – järgmine vaade. Nupp GPIO ja GND vahele,
   seejärel `idf.py menuconfig` → SimplDash → *Vaate nupu GPIO*.
@@ -215,7 +218,7 @@ Simulaatoris: nupud **GPS ühendatud** (G) ja **Kiirus: AUTO/ECU/GPS** (S); demo
 - **„ECU ÜHENDUS PUUDUB“** – üle 1 s pole MaxxECU kaadreid tulnud.
 - **ANDMED** vaates nupp **NULLI TIPUD** tühjendab min/max väärtused (tippe loetakse alati, ka teistes vaadetes).
 - Hoiatused (riba + punane raam) töötavad kõigis vaadetes – vt [Hoiatused](#hoiatused).
-- **SEADED** vaade (viimane vaade), vahekaardid:
+- **SEADED** vaade (ülaservast alla libistades), vahekaardid:
   - **ECU** – nupud, mis saadavad MaxxECU-le käske (vt [MaxxECU](#maxxecu-lisakanalid-ja-nupud));
   - **SEADED** – piirid, õlirõhu kõver, shift-light, mootor, ühikud, logimine, Wi-Fi, ECU saatmine, vaadete peitmine.
     Ülal jaotiste kiirnupud (HOIATUSED, ÕLIRÕHK … VAATED), muutmine nuppudega − / +. Muudatused salvestatakse ise ~2 s
@@ -277,7 +280,9 @@ Dash teeb oma Wi-Fi võrgu (plaadi ESP32-C6 kiip): vaikimisi **SimplDash**, paro
 (muuda kindlasti – SEADED või veebilehel). Ühenda telefon selle võrguga ja ava **http://192.168.4.1**:
 - **Ülevaade** – põhinäidud, GPS, SD, läbisõit, reis (nulli reis, määra odomeeter);
 - **Seaded** – kõik SEADED vaate seaded + Wi-Fi nimi ja parool;
-- **Logid** – CSV-failide allalaadimine ja kustutamine;
+- **Logid** – CSV-failide allalaadimine ja kustutamine; **Graafik** näitab sõitu kohe telefonis (vaikimisi pöörded,
+  kiirus, ülerõhk ja AFR, kanaleid saab valida): puuduta graafikut, et näha sel hetkel väärtusi, „+“ suurendab
+  puudutatud kohta, „Kogu sõit“ näitab jälle kõike. Suure faili laadimine Wi-Fi kaudu võtab mõne sekundi;
 - **Hoiatused** – hoiatuste logi;
 - **Uuendus** – uus püsivara Wi-Fi kaudu (vt allpool).
 

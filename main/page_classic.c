@@ -2,7 +2,7 @@
  * Vaade ANALOOG: 90ndate Jaapani sportauto stiilis osutitega kellad.
  *   suured:  spidomeeter (läbimõõdiku aknas kiirus) ja tahhomeeter (kollane/punane tsoon, aknas käik) üle ekraani
  *   nurkades: vee temperatuur (C–H) ja õlirõhk (bar), osaliselt suurte peal
- *   all keskel: CHECK ENGINE (ECU veakood), tänavarežiimis läbisõit; üleval tänavarežiimis suunatuled ja kaugtuled
+ *   all keskel tänavarežiimis CHECK ENGINE (ECU veakood) ja läbisõit; üleval tänavarežiimis suunatuled ja kaugtuled
  */
 #include <math.h>
 #include <stdio.h>
@@ -153,15 +153,17 @@ static void cg_create(cg_t *g, lv_obj_t *scr, int cx, int cy, int r, int min, in
     lv_obj_set_clickable(g->needle, false);
 }
 
+/* osuti nurk 0,1° täpsusega (mitte väärtuse täisarvu järgi – õlirõhk baarides hüppaks muidu 1 bar kaupa);
+ * quant > 1 = väärtus ümardatakse alla (nt pöörded 20 kaupa, et osuti ei väriseks) */
 static void cg_set(cg_t *g, float v, int32_t quant)
 {
-    int32_t iv = (int32_t)lroundf(v);
-    if (quant > 1) iv = iv / quant * quant;
-    iv = iv < g->min ? g->min : iv > g->max ? g->max : iv;
-    if (iv != g->last) {
-        int32_t a10 = g->rot * 10 + (int32_t)((int64_t)g->sweep * 10 * (iv - g->min) / (g->max - g->min));
+    if (isnan(v)) v = g->min;
+    if (quant > 1) v = floorf(v / quant) * quant;
+    v = v < g->min ? g->min : v > g->max ? g->max : v;
+    int32_t a10 = g->rot * 10 + (int32_t)lroundf(g->sweep * 10.0f * (v - g->min) / (g->max - g->min));
+    if (a10 != g->last) {
         lv_image_set_rotation(g->needle, a10);
-        g->last = iv;
+        g->last = a10;
     }
 }
 
@@ -271,6 +273,20 @@ static void create(lv_obj_t *scr)
     lv_obj_set_style_line_width(p.spd.scale, 5, LV_PART_INDICATOR);
     lv_obj_set_style_pad_radial(p.spd.scale, 21, LV_PART_INDICATOR);
     small_labels(scr, cxs, cy, br, 22);
+    /* 50 km/h (asulas) – pikem punane kriips */
+    {
+        static lv_point_precise_t pts[2];
+        const float a = (SPD_ROT + 50.0f * SPD_SWEEP / DASH_CLASSIC_SPEED_MAX) * 3.14159265f / 180.0f;
+        const float r0 = br - 9, r1 = r0 - 24;
+        pts[0] = (lv_point_precise_t){ cxs + r0 * cosf(a), cy + r0 * sinf(a) };
+        pts[1] = (lv_point_precise_t){ cxs + r1 * cosf(a), cy + r1 * sinf(a) };
+        lv_obj_t *ln = lv_line_create(scr);
+        lv_line_set_points(ln, pts, 2);
+        lv_obj_set_style_line_width(ln, 5, 0);
+        lv_obj_set_style_line_color(ln, lv_color_hex(0xD81B1B), 0);
+        lv_obj_set_clickable(ln, false);
+        lv_obj_move_to_index(ln, lv_obj_get_index(p.spd.needle));   /* osuti jääb peale */
+    }
     lv_image_set_scale(p.spd.needle, nscale);
     lv_obj_set_width(p.spd.lcd, 66);
     lv_obj_set_pos(p.spd.lcd, cxs - 33, cy + HUB_R + HUB_GAP);
@@ -306,6 +322,7 @@ static void create(lv_obj_t *scr)
     lv_obj_set_size(p.ind_cel, 130, 28);
     lv_obj_set_style_text_font(lv_obj_get_child(p.ind_cel, 0), dash_font(16), 0);
     lv_obj_center(lv_obj_get_child(p.ind_cel, 0));
+    lv_obj_set_hidden(p.ind_cel, true);   /* tänavarežiimis näidatakse (update) */
     p.cel_on = -1;
 
     /* väikesed: vesi ja õlirõhk alumistes nurkades, osaliselt suurte peal (nagu ANALOOG); kütusekulu pole */
@@ -338,6 +355,7 @@ static void update(const dash_state_t *s)
     if (p.odo_shown != (g_set.road_mode != 0)) {
         p.odo_shown = g_set.road_mode != 0;
         lv_obj_set_hidden(p.odo, !p.odo_shown);
+        lv_obj_set_hidden(p.ind_cel, !p.odo_shown);   /* CHECK ENGINE ainult tänavarežiimis */
     }
     if (p.odo_shown) {
         char o[20];

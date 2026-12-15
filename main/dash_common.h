@@ -94,6 +94,19 @@ lv_obj_t *dash_panel(lv_obj_t *parent, int x, int w, const char *title);
 lv_obj_t *dash_bar(lv_obj_t *parent, int w, int h, bool vertical);
 void dash_bar_set(lv_obj_t *bar, float v, float lo, float hi);
 
+/* Delta-riba (peidus, kui vahet pole teada): keskel 0, parimast ringist ees (delta < 0) = roheline vasakule, maas = punane paremale.
+ * Täis pikkus = DASH_DELTA_RANGE sekundit. */
+#define DASH_DELTA_RANGE 2.0f
+typedef struct {
+    lv_obj_t *bg, *fill, *mid;
+    int       cx, half, px;
+    int8_t    shown;  /* keskkoht; px = praegune täidetud laius märgiga (-half..half) */
+} dash_delta_bar_t;
+void dash_delta_bar_create(dash_delta_bar_t *b, lv_obj_t *parent, int x, int y, int w, int h);
+void dash_delta_bar_set(dash_delta_bar_t *b, bool ok, float delta);
+/* täidetud laius märgiga: -half (palju ees) .. +half (palju maas) */
+int dash_delta_px(float delta, float range, int half);
+
 /* Käik tekstina: "-", "N", "R", "1".. */
 void dash_gear_text(const dash_state_t *s, char *buf, size_t cap);
 /* Kas mõni aktiivne hoiatus käib selle signaali kohta */

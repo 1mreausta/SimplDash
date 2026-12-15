@@ -85,6 +85,17 @@ static void test_lap_line(void)
     CHECK(lap_info()->done == 0);
 }
 
+static void test_delta_px(void)
+{
+    CHECK(dash_delta_px(0, 2, 200) == 0);
+    CHECK(dash_delta_px(-1, 2, 200) == -100);        /* ees: roheline vasakule */
+    CHECK(dash_delta_px(0.5f, 2, 200) == 50);        /* maas: punane paremale */
+    CHECK(dash_delta_px(-9, 2, 200) == -200);        /* piiratud riba laiusega */
+    CHECK(dash_delta_px(9, 2, 200) == 200);
+    CHECK(dash_delta_px(NAN, 2, 200) == 0);
+    CHECK(dash_delta_px(1, 0, 200) == 0);
+}
+
 static void test_settings_input(void)
 {
     const set_item_t *it;
@@ -238,6 +249,7 @@ int main(void)
     test_decoder();
     test_oil_curve();
     test_lap_line();
+    test_delta_px();
     test_settings_input();
     test_text_cache();
     test_store_grow();

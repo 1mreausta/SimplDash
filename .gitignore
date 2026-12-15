@@ -25,3 +25,6 @@ tools/sim/data/
 # graafi väljund ja testide binaar
 graphify-out/
 tools/test/test_bin
+
+# isiklikud failid – ei lähe avalikku repasse
+private/

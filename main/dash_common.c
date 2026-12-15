@@ -1,4 +1,5 @@
 #include "dash_common.h"
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 #include "stats.h"
@@ -120,6 +121,46 @@ void dash_bar_set(lv_obj_t *bar, float v, float lo, float hi)
     p = p < 0 ? 0 : p > 1 ? 1 : p;
     int32_t pv = (int32_t)(p * 1000);
     if (lv_bar_get_value(bar) != pv) lv_bar_set_value(bar, pv, LV_ANIM_OFF);
+}
+
+int dash_delta_px(float delta, float range, int half)
+{
+    if (!(range > 0) || isnan(delta)) return 0;
+    float f = delta / range;
+    f = f < -1 ? -1 : f > 1 ? 1 : f;
+    return (int)lroundf(f * half);
+}
+
+void dash_delta_bar_create(dash_delta_bar_t *b, lv_obj_t *parent, int x, int y, int w, int h)
+{
+    b->half = w / 2;
+    b->cx = x + b->half;
+    b->px = 0;
+    b->shown = 0;
+    b->bg = dash_box(parent, x, y, w, h, C_TRACK, h / 2);
+    b->fill = dash_box(parent, x + b->half, y, 0, h, C_GREEN, 0);
+    b->mid = dash_box(parent, x + b->half - 2, y - 4, 4, h + 8, C_TEXT, 1);   /* nullkriips */
+    lv_obj_set_hidden(b->bg, true);
+    lv_obj_set_hidden(b->fill, true);
+    lv_obj_set_hidden(b->mid, true);
+}
+
+void dash_delta_bar_set(dash_delta_bar_t *b, bool ok, float delta)
+{
+    if (ok != b->shown) {
+        lv_obj_set_hidden(b->bg, !ok);
+        lv_obj_set_hidden(b->mid, !ok);
+        b->shown = ok;
+    }
+    int px = ok ? dash_delta_px(delta, DASH_DELTA_RANGE, b->half) : 0;
+    if (px == b->px) return;
+    lv_obj_set_hidden(b->fill, px == 0);
+    if (px != 0) {
+        lv_obj_set_x(b->fill, px < 0 ? b->cx + px : b->cx);
+        lv_obj_set_width(b->fill, px < 0 ? -px : px);
+        lv_obj_set_style_bg_color(b->fill, px < 0 ? C_GREEN : C_RED, 0);
+    }
+    b->px = px;
 }
 
 void dash_gear_text(const dash_state_t *s, char *buf, size_t cap)

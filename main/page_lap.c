@@ -22,6 +22,7 @@ static struct {
     char     t_time[16], t_info[40], t_last[16], t_best[16], t_delta[16], t_hist[128], t_live[16], t_sect[64];
     int8_t   hint_shown, delta_col, live_col;
     dash_tile_obj_t tiles[N_TL + N_TR];
+    dash_delta_bar_t dbar;
     bool     time_on;
 } p;
 
@@ -73,10 +74,11 @@ static void create(lv_obj_t *scr)
     lv_obj_set_style_text_align(p.live_d, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_pos(p.live_d, cx, 282);
     p.live_col = -1;
+    dash_delta_bar_create(&p.dbar, scr, cx + (cw - 440) / 2, 362, 440, 14);
     p.sect_l = dash_label(scr, 24, C_DIM, "");
     lv_obj_set_width(p.sect_l, cw);
     lv_obj_set_style_text_align(p.sect_l, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_pos(p.sect_l, cx, 372);
+    lv_obj_set_pos(p.sect_l, cx, 390);
 
     p.hint = dash_label(scr, 24, C_YELLOW, "Sõida start/finiš joonele ja vajuta  MÄRGI JOON");
     lv_obj_set_width(p.hint, cw);
@@ -116,7 +118,12 @@ static void update(const dash_state_t *s)
     }
 
     if (!s->gps.fix) snprintf(buf, 40, "OOTAN GPS SIGNAALI");
-    else if (L->running) snprintf(buf, 40, "RING %d", L->laps);
+    else if (L->running && L->delta_ok && L->best > 0) {
+        /* ennustus: parim ring + praegune vahe */
+        char t[16];
+        dash_fmt_time(L->best + L->delta, true, t, sizeof(t));
+        snprintf(buf, 40, "RING %d  ·  ennustus %s", L->laps, t);
+    } else if (L->running) snprintf(buf, 40, "RING %d", L->laps);
     else if (L->line_set) snprintf(buf, 40, "sõida üle start/finiš joone");
     else buf[0] = 0;
     dash_set_text_if(p.info, p.t_info, sizeof(p.t_info), buf);
@@ -136,6 +143,7 @@ static void update(const dash_state_t *s)
         buf[0] = 0;
     }
     dash_set_text_if(p.live_d, p.t_live, sizeof(p.t_live), buf);
+    dash_delta_bar_set(&p.dbar, L->running && L->delta_ok, L->delta);
     if (lc != p.live_col) {
         lv_obj_set_style_text_color(p.live_d, lc == 1 ? C_GREEN : lc == 2 ? C_RED : C_DIM, 0);
         p.live_col = lc;
