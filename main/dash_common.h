@@ -66,7 +66,7 @@ typedef struct {
 } dash_page_t;
 
 extern const dash_page_t page_race, page_gauges, page_sweep, page_street, page_data,
-                         page_accel, page_lap, page_classic, page_track, page_settings;
+                         page_accel, page_lap, page_classic, page_classic_big, page_track, page_settings;
 /* ECU nuppude paneel (SEADED vaate vahekaart, page_ecu.c) */
 void ecu_panel_create(lv_obj_t *parent);
 void ecu_panel_update(const dash_state_t *s);

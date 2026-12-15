@@ -2,7 +2,7 @@
 
 **SEADED → SEADED → VAATED → Režiim** (või telefoni veebilehel):
 - **AINULT RADA** (vaikimisi): vaated on samad nagu varem.
-- **TÄNAV**: ANALOOG ja TÄNAV vaates on lisaks **suunatuled** (rohelised nooled), **kaugtuled** (sinine märk)
+- **TÄNAV**: ANALOOG, ANALOOG 2 ja TÄNAV vaates on lisaks **suunatuled** (rohelised nooled), **kaugtuled** (sinine märk)
   ja **läbisõit**.
 
 | ANALOOG (TÄNAV) | TÄNAV (TÄNAV) |

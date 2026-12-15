@@ -1,5 +1,10 @@
 # Muudatused
 
+## Järgmine versioon (veel välja andmata)
+- Uus vaade **ANALOOG 2** (ANALOOG järel): spidomeeter ja tahhomeeter üle kogu ekraani, vesi ja õlirõhk alumistes
+  nurkades, kütusekulu pole, all keskel CHECK ENGINE tuli (põleb, kui ECU-l on veakood). Tänavarežiimis tuled
+  üleval ja läbisõit all kahe kella vahel.
+
 ## v0.5.2 – 2026-12-02
 - **Parandus päris plaadil:** v0.5.1 ja vanemad taaskäivitusid plaadil ~3 s järel (ekraan vilkus valge / sinine /
   must). Dashi graafika võttis sisemisest mälust ~360 KB ja Wi-Fi draiveril (C6) sai mälu otsa. Nüüd on LVGL-i mälu
