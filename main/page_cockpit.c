@@ -42,11 +42,11 @@ static const char *SPD_TXT[] = { "0", "30", "60", "90", "120", "150", "180", "21
  * Joonistatakse ise, sest LVGL-i kaar oskab ainult ringi. */
 #define NV 5
 static const int16_t PX[NV] = { 330, 165, -12, 104, 300 };   /* külgtipp ekraanist väljas – ümardatult jääb ~10 px servast */
-static const int16_t PY[NV] = { 586, 586, 290, 14, 14 };
+static const int16_t PY[NV] = { 546, 546, 300, 54, 54 };
 /* kontuuri keskosa (süvendid): üleval suunatuled ja kaugtuli, all läbisõit; parem pool peegelpilt.
  * Algavad kaare otsast, et ka kaare ja süvendi vaheline nurk saaks ümaraks. */
-static const int16_t TOP_X[] = { 300, 326, 371 }, TOP_Y[] = { 14, 14, 98 };
-static const int16_t BOT_X[] = { 330, 371, 405 }, BOT_Y[] = { 586, 586, 522 };
+static const int16_t TOP_X[] = { 300, 326, 371 }, TOP_Y[] = { 54, 54, 138 };
+static const int16_t BOT_X[] = { 330, 371, 405 }, BOT_Y[] = { 546, 546, 482 };
 #define CORNER_R 40     /* nurkade ümarus (px) */
 static const float GAUGE_R[NV] = { 0, 70, 160, 70, 0 };   /* kaarte nurgad (külgtipp ümaram) */
 #define CORNER_K 12     /* lõike nurga kohta */
@@ -489,56 +489,56 @@ static void create(lv_obj_t *scr)
     p.rpm = dash_label(scr, 110, C_TEXT, "");
     lv_obj_set_width(p.rpm, 250);
     lv_obj_set_style_text_align(p.rpm, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_pos(p.rpm, 112, 196);
+    lv_obj_set_pos(p.rpm, 112, 206);
     /* shift-tuled pöörete kohal: süttivad shift_start → shift_flash, vahetamise hetkel vilguvad siniselt */
     for (int i = 0; i < 6; i++) {
-        p.sl[i] = dash_box(scr, 237 - 81 + i * 28, 174, 22, 8, C_TRACK, 4);
+        p.sl[i] = dash_box(scr, 237 - 81 + i * 28, 186, 22, 8, C_TRACK, 4);
         p.sl_on[i] = -1;
     }
     lv_obj_t *ru = dash_label(scr, 20, C_DIM, "r/min");
     lv_obj_set_width(ru, 250);
     lv_obj_set_style_text_align(ru, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_pos(ru, 112, 320);
+    lv_obj_set_pos(ru, 112, 330);
     /* paremal: suur kiirus, selle all käik raamis */
-    lv_obj_t *gb = dash_box(scr, 730, 360, 92, 100, C_PANEL, 14);
+    lv_obj_t *gb = dash_box(scr, 742, 372, 68, 64, C_PANEL, 12);
     lv_obj_set_style_border_color(gb, C_LINE, 0);
     lv_obj_set_style_border_width(gb, 2, 0);
-    p.gear = dash_label(gb, 64, C_TEXT, "");
+    p.gear = dash_label(gb, 40, C_TEXT, "");
     lv_obj_center(p.gear);
     p.speed = dash_label(scr, 110, C_TEXT, "");
     lv_obj_set_width(p.speed, 260);
     lv_obj_set_style_text_align(p.speed, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_pos(p.speed, 646, 196);
+    lv_obj_set_pos(p.speed, 646, 206);
     lv_obj_t *ku = dash_label(scr, 20, C_DIM, "km/h");
     lv_obj_set_width(ku, 260);
     lv_obj_set_style_text_align(ku, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_pos(ku, 646, 320);
+    lv_obj_set_pos(ku, 646, 330);
 
     /* ülemine süvend: suunatuled ja kaugtuli (tänavarežiim); alumine: läbisõit (tänavarežiim) või olekulipud */
-    dash_lamps_create(&p.lamps, scr, W / 2 - 102, W / 2 + 55, W / 2 - 24, 34, 36);
-    dash_flags_create(&p.flags, scr, W / 2, 40);   /* rajarežiimis süvendis tulede asemel */
+    dash_lamps_create(&p.lamps, scr, W / 2 - 102, W / 2 + 55, W / 2 - 24, 74, 36);
+    dash_flags_create(&p.flags, scr, W / 2, 80);   /* rajarežiimis süvendis tulede asemel */
     p.odo_t = dash_label(scr, 16, C_DIM, "LÄBISÕIT");
     lv_obj_set_width(p.odo_t, 240);
     lv_obj_set_style_text_align(p.odo_t, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_pos(p.odo_t, W / 2 - 120, 528);
+    lv_obj_set_pos(p.odo_t, W / 2 - 120, 488);
     p.odo = dash_label(scr, 30, C_TEXT, "");
     lv_obj_set_width(p.odo, 240);
     lv_obj_set_style_text_align(p.odo, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_pos(p.odo, W / 2 - 120, 545);
+    lv_obj_set_pos(p.odo, W / 2 - 120, 505);
     p.road = -1;
 
     /* keskel 2 veergu × 5 rida, peened eraldusjooned */
     for (int c = 0; c < 2; c++) {
-        lv_obj_t *card = dash_box(scr, 364 + c * 150, 124, 146, 372, lv_color_hex(0x10141A), 12);
+        lv_obj_t *card = dash_box(scr, 364 + c * 150, 158, 146, 304, lv_color_hex(0x10141A), 12);
         lv_obj_set_style_border_color(card, C_LINE, 0);
         lv_obj_set_style_border_width(card, 1, 0);
     }
     for (int r = 1; r < 5; r++) {
-        dash_box(scr, 372, 130 + r * 74 - 6, 134, 1, C_LINE, 0);
-        dash_box(scr, 518, 130 + r * 74 - 6, 134, 1, C_LINE, 0);
+        dash_box(scr, 372, 164 + r * 60 - 4, 134, 1, C_LINE, 0);
+        dash_box(scr, 518, 164 + r * 60 - 4, 134, 1, C_LINE, 0);
     }
     for (int i = 0; i < N_LIST; i++) {
-        const int x = 372 + (i / 5) * 146, y = 130 + (i % 5) * 74;
+        const int x = 372 + (i / 5) * 146, y = 164 + (i % 5) * 60;
         p.cfg[i] = dash_units(LIST[i]);
         char buf[40];
         snprintf(buf, sizeof(buf), p.cfg[i].unit[0] ? "%s · %s" : "%s", p.cfg[i].label, p.cfg[i].unit);
@@ -547,9 +547,9 @@ static void create(lv_obj_t *scr)
         p.val[i] = dash_label(scr, 30, C_TEXT, "");
         lv_obj_set_width(p.val[i], 134);
         lv_obj_set_style_text_align(p.val[i], LV_TEXT_ALIGN_RIGHT, 0);
-        lv_obj_set_pos(p.val[i], x, y + 18);
+        lv_obj_set_pos(p.val[i], x, y + 14);
         p.bar[i] = dash_bar(scr, 134, 4, false);
-        lv_obj_set_pos(p.bar[i], x, y + 56);
+        lv_obj_set_pos(p.bar[i], x, y + 50);
         p.hot[i] = -1;
     }
 }
@@ -619,4 +619,4 @@ static void update(const dash_state_t *s)
     }
 }
 
-const dash_page_t page_cockpit = { "KOKPIT", 524, create, update, NULL, NULL, -1, 0, -1, 0, 16, 4 };
+const dash_page_t page_cockpit = { "KOKPIT", 484, create, update, NULL, NULL, -1, 0, -1, 0, 16, 4 };

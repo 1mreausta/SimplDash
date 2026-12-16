@@ -1,5 +1,9 @@
 # Muudatused
 
+## v0.6.2 – 2026-12-16
+- **KOKPIT:** kogu vaade on madalam ja ekraani keskel (kuju ei ulatu enam ülemise ja alumise servani), külgnurgad
+  täpselt keskkõrgusel. Kiirus on samal kõrgusel kui pöörded, käigu näidik on väiksem.
+
 ## v0.6.1 – 2026-12-16
 - **Uus vaade KOKPIT:** kogu ekraani laiune ümarate nurkadega kandiline kontuur – vasak pool tahhomeeter
   (0 all → 9000 üleval, punane ala pöördepiirist), parem pool spidomeeter (0–300 km/h), mõlemad alt üles täituvad;
