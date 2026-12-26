@@ -1,5 +1,9 @@
 # Muudatused
 
+## Järgmine versioon (veel välja andmata)
+- **TÄNAV:** kellad on suuremad (läbimõõt 372 → 432 px, numbrid samuti) ja ulatuvad peaaegu ekraani servadeni; keskmine
+  tulp on kitsam ja ribad kõrgemad. Spidomeetril on 50 km/h kriips punane.
+
 ## v0.6.3 – 2026-12-26
 - **TULBAD uuel kujul:** kuus näidikukaarti suure väärtuse, skaalaga tulba ja sõidu min/max-iga.
   - Punane ala tulbal = hoiatuse piir SEADETEST; õlirõhul liigub piir pööretega (õlirõhu kõver).

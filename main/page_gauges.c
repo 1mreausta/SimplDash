@@ -7,10 +7,15 @@
 #include <string.h>
 #include "dash_common.h"
 
-#define R      186          /* kella raadius */
-#define CY     282
-#define CX_L   212
-#define CX_R   (W - 212)
+#define R      216          /* kella raadius */
+#define EDGE   7            /* vahe kella ja ekraani serva ning kella ja keskmise tulba riba vahel (võrdne) */
+#define BAR_W  10           /* keskmise tulba äärte ribad */
+#define BAR_X  (2 * (R + EDGE))
+#define CY     290
+#define CX_L   (R + EDGE)
+#define CX_R   (W - CX_L)
+#define SCALE_R  (R - 43)   /* kriipsude välisserv */
+#define TICK_LEN 16         /* numbriga kriips */
 #define SWEEP  270          /* kella kaare ulatus kraadides */
 
 static const dash_tile_t CENTER[] = DASH_GAUGES_CENTER;
@@ -79,10 +84,10 @@ static void gauge_create(gauge_t *g, lv_obj_t *parent, int cx, int max, int tick
     lv_obj_set_style_arc_opa(g->band, LV_OPA_TRANSP, LV_PART_INDICATOR);
     lv_obj_set_hidden(g->band, true);
 
-    g->arc = dash_arc(parent, cx, CY, R - 16, 16, 135, SWEEP, C_TRACK, C_ACCENT);
+    g->arc = dash_arc(parent, cx, CY, R - 17, 19, 135, SWEEP, C_TRACK, C_ACCENT);
 
     lv_obj_t *s = lv_scale_create(parent);
-    const int sr = R - 38;
+    const int sr = SCALE_R;
     lv_obj_set_size(s, 2 * sr, 2 * sr);
     lv_obj_set_pos(s, cx - sr, CY - sr);
     lv_scale_set_mode(s, LV_SCALE_MODE_ROUND_INNER);
@@ -98,13 +103,13 @@ static void gauge_create(gauge_t *g, lv_obj_t *parent, int cx, int max, int tick
     lv_obj_set_style_pad_all(s, 0, 0);
     lv_obj_set_style_arc_width(s, 0, LV_PART_MAIN);
     lv_obj_set_style_arc_opa(s, LV_OPA_TRANSP, LV_PART_MAIN);
-    lv_obj_set_style_length(s, 14, LV_PART_INDICATOR);
+    lv_obj_set_style_length(s, TICK_LEN, LV_PART_INDICATOR);
     lv_obj_set_style_line_width(s, 3, LV_PART_INDICATOR);
     lv_obj_set_style_line_color(s, C_TEXT, LV_PART_INDICATOR);
     lv_obj_set_style_text_color(s, C_TEXT, LV_PART_INDICATOR);
     lv_obj_set_style_text_font(s, dash_font(label_px), LV_PART_INDICATOR);
-    lv_obj_set_style_pad_radial(s, 4, LV_PART_INDICATOR);
-    lv_obj_set_style_length(s, 7, LV_PART_ITEMS);
+    lv_obj_set_style_pad_radial(s, txt ? 4 : 13, LV_PART_INDICATOR);   /* kolmekohalised numbrid kriipsudest eemale */
+    lv_obj_set_style_length(s, 8, LV_PART_ITEMS);
     lv_obj_set_style_line_width(s, 2, LV_PART_ITEMS);
     lv_obj_set_style_line_color(s, C_DIM, LV_PART_ITEMS);
     lv_obj_set_clickable(s, false);
@@ -159,11 +164,11 @@ static void vbar_create(vbar_t *b, const dash_tile_t *cfg, lv_obj_t *parent, int
     b->cfg = dash_units(*cfg);
     cfg = &b->cfg;
     b->alarm = -1;
-    lv_obj_t *cap = centered_label(parent, 15, C_DIM, x - 25, 82, 60);
+    lv_obj_t *cap = centered_label(parent, 15, C_DIM, x - 25, 80, 60);
     lv_label_set_text(cap, cfg->label);
-    b->bar = dash_bar(parent, 10, 336, true);
-    lv_obj_set_pos(b->bar, x, 106);
-    b->val = centered_label(parent, 20, C_TEXT, x - 25, 448, 60);
+    b->bar = dash_bar(parent, BAR_W, 360, true);
+    lv_obj_set_pos(b->bar, x, 104);
+    b->val = centered_label(parent, 20, C_TEXT, x - 25, 468, 60);
 }
 
 static void vbar_update(vbar_t *b, const dash_state_t *s)
@@ -195,28 +200,42 @@ static void create(lv_obj_t *scr)
 
     /* Tahhomeeter: 200 rpm sammuga kriipsud, number iga 1000 järel */
     int tach_max = DASH_RPM_MAX;
-    gauge_create(&p.tach, scr, CX_L, tach_max, tach_max / 200 + 1, 5, TACH_TXT, 26);
-    lv_obj_t *tl = dash_label(scr, 15, C_DIM, "x1000 rpm");
-    lv_obj_set_pos(tl, CX_L - 30, CY + R - 40);
+    gauge_create(&p.tach, scr, CX_L, tach_max, tach_max / 200 + 1, 5, TACH_TXT, 30);
+    lv_obj_t *tl = centered_label(scr, 17, C_DIM, CX_L - 60, CY + R - 48, 120);
+    lv_label_set_text(tl, "x1000 rpm");
 
     /* Spidomeeter: 10 km/h kriipsud, number iga 20 järel */
-    gauge_create(&p.spd, scr, CX_R, DASH_SPEED_MAX, DASH_SPEED_MAX / 10 + 1, 2, NULL, 20);
-    lv_obj_t *sl = dash_label(scr, 15, C_DIM, "km/h");
-    lv_obj_set_pos(sl, CX_R - 15, CY + R - 40);
+    gauge_create(&p.spd, scr, CX_R, DASH_SPEED_MAX, DASH_SPEED_MAX / 10 + 1, 2, NULL, 24);
+    /* 50 km/h (asula piirkiirus): punane kriips väikese kriipsu peal, sama pikk kui numbriga kriipsud
+     * (lv_scale'i section ei muuda kriipsu pikkust) */
+    static lv_point_precise_t pt[2];
+    const float a50 = (135 + 50.0f / DASH_SPEED_MAX * SWEEP) * (float)M_PI / 180;
+    for (int i = 0; i < 2; i++) {
+        const int r = SCALE_R - i * TICK_LEN;
+        pt[i].x = CX_R + (int)lroundf(r * cosf(a50));
+        pt[i].y = CY + (int)lroundf(r * sinf(a50));
+    }
+    lv_obj_t *l50 = lv_line_create(scr);
+    lv_line_set_points(l50, pt, 2);
+    lv_obj_set_style_line_color(l50, C_RED, 0);
+    lv_obj_set_style_line_width(l50, 4, 0);
+    lv_obj_set_clickable(l50, false);
+    lv_obj_t *sl = centered_label(scr, 17, C_DIM, CX_R - 60, CY + R - 48, 120);
+    lv_label_set_text(sl, "km/h");
 
-    p.gear = centered_label(scr, 150, C_TEXT, CX_L - 90, CY - 118, 180);
-    p.rpm  = centered_label(scr, 36, C_TEXT, CX_L - 80, CY + 52, 160);
-    lv_obj_t *rl = centered_label(scr, 15, C_DIM, CX_L - 40, CY + 94, 80);
+    p.gear = centered_label(scr, 170, C_TEXT, CX_L - 100, CY - 134, 200);
+    p.rpm  = centered_label(scr, 44, C_TEXT, CX_L - 80, CY + 60, 160);
+    lv_obj_t *rl = centered_label(scr, 17, C_DIM, CX_L - 40, CY + 110, 80);
     lv_label_set_text(rl, "RPM");
 
-    p.speed = centered_label(scr, 120, C_TEXT, CX_R - 110, CY - 92, 220);
+    p.speed = centered_label(scr, 130, C_TEXT, CX_R - 125, CY - 100, 250);
     p.boost_cfg = dash_units((dash_tile_t){ SIG_BOOST_BAR, "ÜLERÕHK", "bar", 2, 1.0f });
-    lv_obj_t *bl = centered_label(scr, 15, C_DIM, CX_R - 60, CY + 50, 120);
+    lv_obj_t *bl = centered_label(scr, 17, C_DIM, CX_R - 70, CY + 58, 140);
     lv_label_set_text_fmt(bl, "ÜLERÕHK %s", p.boost_cfg.unit);
-    p.boost = centered_label(scr, 32, C_TEXT, CX_R - 80, CY + 68, 160);
+    p.boost = centered_label(scr, 40, C_TEXT, CX_R - 80, CY + 76, 160);
 
     /* Keskmine tulp */
-    const int col_x = 432, col_w = 162, row_h = 66, top = 106;
+    const int col_x = BAR_X + BAR_W + 6, col_w = W - 2 * col_x, row_h = 66, top = 104;
     for (size_t i = 0; i < N_CENTER; i++) {
         row_t *r = &p.rows[i];
         r->cfg = dash_units(CENTER[i]);
@@ -227,13 +246,13 @@ static void create(lv_obj_t *scr)
         r->unit = dash_label(scr, 15, C_DIM, r->cfg.unit);
         lv_obj_set_pos(r->unit, col_x, y + 26);
         r->val = dash_label(scr, 46, C_TEXT, "--");
-        lv_obj_set_width(r->val, 110);
+        lv_obj_set_width(r->val, 90);
         lv_obj_set_style_text_align(r->val, LV_TEXT_ALIGN_RIGHT, 0);
-        lv_obj_set_pos(r->val, col_x + col_w - 110, y + 2);
+        lv_obj_set_pos(r->val, col_x + col_w - 90, y + 2);
         if (i + 1 < N_CENTER) dash_box(scr, col_x, y + row_h + 2, col_w, 1, C_LINE, 0);
     }
-    vbar_create(&p.bl, &BAR_L, scr, 412);
-    vbar_create(&p.br, &BAR_R, scr, W - 422);
+    vbar_create(&p.bl, &BAR_L, scr, BAR_X);
+    vbar_create(&p.br, &BAR_R, scr, W - BAR_X - BAR_W);
 
     /* Alumine rida */
     const int bw = 236, gap = 12;
@@ -246,8 +265,8 @@ static void create(lv_obj_t *scr)
     tach_set_limit(p.rev_limit);
 
     /* tänavarežiim: nooled ülanurkades (kella ja GPS-i all), kaugtuled vasaku noole kõrval */
-    dash_lamps_create(&p.lamps, scr, 20, W - 20 - 52, 84, 56, 40);
-    p.odo = centered_label(scr, 20, C_DIM, col_x + 8, 452, col_w - 16);
+    dash_lamps_create(&p.lamps, scr, 20, W - 20 - 52, 84, 42, 40);
+    p.odo = centered_label(scr, 20, C_DIM, W / 2 - 70, 494, 140);
     lv_obj_set_hidden(p.odo, true);
 }
 
