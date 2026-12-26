@@ -1,5 +1,9 @@
 # Muudatused
 
+## Järgmine versioon (veel välja andmata)
+- **KOKPIT:** tahhomeetri punase ala kohalt on eraldi punane joon eemaldatud (riba ise on seal punane); spidomeetri
+  „300“ otsast kadus ekslik punane täpp.
+
 ## v0.6.2 – 2026-12-16
 - **KOKPIT:** kogu vaade on madalam ja ekraani keskel (kuju ei ulatu enam ülemise ja alumise servani), külgnurgad
   täpselt keskkõrgusel. Kiirus on samal kõrgusel kui pöörded, käigu näidik on väiksem.

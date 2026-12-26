@@ -269,7 +269,7 @@ static void dyn_draw(lv_event_t *e)
 
 /* riba piksel: asukoht puhvris, kaugus raja algusest, kate (servade silumiseks) */
 void lv_image_cache_drop(const void *src);   /* LVGL lv_image_cache.h (pole avalikus päises) */
-typedef struct { uint32_t off; float s; uint8_t cov, kind; } band_px_t;   /* kind: 0 riba, 1 kontuur, 2 punane joon */
+typedef struct { uint32_t off; float s; uint8_t cov, kind; } band_px_t;   /* kind: 0 riba, 1 kontuur */
 #define GW 380
 #define GH 600
 static struct { uint32_t *buf; band_px_t *px; int n; } s_band[2];   /* kuju ei muutu: arvutatakse üks kord */
@@ -284,7 +284,7 @@ static int band_px_cmp(const void *a, const void *b)
 static void band_build(const gauge_t *g)
 {
     const int x0 = g->side ? W - GW : 0;
-    const float hw = BAND_W / 2.0f, reach = BAND_D + 6 + 2 + 1.5f;
+    const float hw = BAND_W / 2.0f, reach = BAND_D + 2;   /* kontuuri välisserv */
     int cap = 0;
     band_px_t *px = NULL;
     int n = 0;
@@ -321,11 +321,10 @@ static void band_build(const gauge_t *g)
                 endc = 0.5f - (bt - 1) * blen;
                 d = sgn * fabsf(((x - g->x[m]) * dy - (y - g->y[m]) * dx) / blen);
             }
-            const float cb = hw + 0.5f - fabsf(d), co = 2 - fabsf(d + BAND_D), cr = 2.5f - fabsf(d + BAND_D + 6);
+            const float cb = hw + 0.5f - fabsf(d), co = 2 - fabsf(d + BAND_D);
             uint8_t kind = 0;
             float cov = cb;
             if (co > cov) { cov = co; kind = 1; }
-            if (cr > cov) { cov = cr; kind = 2; }
             cov = fmaxf(fminf(cov, 1), 0) * fmaxf(fminf(endc, 1), 0);
             if (cov <= 0) continue;
             if (n == cap) { cap = cap ? cap * 2 : 16384; px = lv_realloc(px, cap * sizeof(*px)); LV_ASSERT_MALLOC(px); }
@@ -351,7 +350,7 @@ static void band_paint(const gauge_t *g, float s0, float s1)
     const band_px_t *px = s_band[g->side].px;
     uint32_t *buf = s_band[g->side].buf;
     const int n = s_band[g->side].n;
-    const float end = g->f * g->total, red_s = g->band < 1 ? g->band * g->total : g->total;
+    const float end = g->f * g->total, red_s = g->band < 1 ? g->band * g->total : g->total + 1;   /* +1: punast ala pole, ka viimane piksel mitte */
     const lv_color_t dark = lv_color_mix(g->col, C_BG, 160);
     int lo = 0, hi = n;
     while (lo < hi) { int mid = (lo + hi) / 2; if (px[mid].s < s0) lo = mid + 1; else hi = mid; }
@@ -361,7 +360,6 @@ static void band_paint(const gauge_t *g, float s0, float s1)
         lv_color_t c;
         uint32_t a = px[i].cov;
         if (px[i].kind == 1) c = C_OUTLINE;
-        else if (px[i].kind == 2) { c = lv_color_hex(0xB01E1E); if (!red) a = 0; }
         else c = s < end ? (red ? C_RED : lv_color_mix(g->col, dark, (uint8_t)(255 * s / g->total)))
                          : (red ? C_LIMIT : C_SEG_OFF);
         buf[px[i].off] = a << 24 | (uint32_t)c.red << 16 | (uint32_t)c.green << 8 | c.blue;
