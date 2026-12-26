@@ -31,7 +31,7 @@ phone (Wi-Fi) settings with over-the-air updates, and buttons that send CAN comm
 | ![ANALOOG](docs/1_analoog.png) | ![ANALOOG tänavarežiimis](docs/4_analoog_tanavareziim.png) |
 | **ÖÖ** (öiseks sõiduks, tumepunane) | **ÖÖ** (tänavarežiim) |
 | ![ÖÖ](docs/1_oo.png) | ![ÖÖ tänavarežiimis](docs/4_oo_tanavareziim.png) |
-| **TULBAD** (6 püsttulpa, hoiatuse korral punane) | **KOKPIT** (tahho ja spidomeeter äärtes, keskel 10 näidikut) |
+| **TULBAD** (6 tulpa skaala, hoiatuse piiri ja sõidu min/max-iga) | **KOKPIT** (tahho ja spidomeeter äärtes, keskel 10 näidikut) |
 | ![TULBAD](docs/1_tulbad.png) | ![KOKPIT](docs/1_kokpit.png) |
 | **KOKPIT** (tänavarežiim: suunatuled, kaugtuli, läbisõit) | |
 | ![KOKPIT tänavarežiimis](docs/4_kokpit_tanavareziim.png) | |
@@ -124,7 +124,7 @@ Iga [reliisi](https://github.com/1mreausta/SimplDash/releases) juures on kaks fa
   Flash Address `0x0`, vali fail `simpldash-vX.Y.bin` → Program; või
 - **käsurealt:** `pip install esptool`, siis
   ```bash
-  esptool --chip esp32p4 write-flash 0x0 simpldash-v0.6.2.bin
+  esptool --chip esp32p4 write-flash 0x0 simpldash-v0.6.3.bin
   ```
 
 > **v0.3 või vanemalt v0.4-le: kindlasti USB kaudu, terve fail aadressile 0x0.** Versioonis 0.4 muutus välkmälu

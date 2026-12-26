@@ -50,6 +50,35 @@ static void test_decoder(void)
     CHECK(!maxxecu_decode(0x123, d, 8));
 }
 
+static void test_limits(void)
+{
+    static dash_state_t s;
+    float lo, hi;
+    s.rpm = 3000;
+    alarms_sig_limits(&s, SIG_OIL_PRESS, &lo, &hi);
+    NEAR(lo, 160, 0.01f);                     /* õlirõhk: pöörete kõverast */
+    CHECK(isnan(hi));
+    alarms_sig_limits(&s, SIG_CLT, &lo, &hi);
+    CHECK(isnan(lo)); NEAR(hi, 105, 0.01f);
+    alarms_sig_limits(&s, SIG_AFR, &lo, &hi);
+    CHECK(isnan(lo) && isnan(hi));            /* hoiatust pole */
+    s.rpm = 0;
+    alarms_sig_limits(&s, SIG_OIL_PRESS, &lo, &hi);
+    CHECK(isnan(lo));                         /* mootor seisab: ei kontrollita */
+}
+
+static void test_nice_step(void)
+{
+    int m;
+    NEAR(dash_nice_step(3.5f, 6, &m), 1, 1e-4f);  CHECK(m == 5);    /* ülerõhk −1..2,5 */
+    NEAR(dash_nice_step(7, 6, &m), 2, 1e-4f);     CHECK(m == 4);
+    NEAR(dash_nice_step(110, 6, &m), 20, 1e-3f);                    /* õli 40..150 °C */
+    NEAR(dash_nice_step(198, 6, &m), 50, 1e-3f);  CHECK(m == 5);    /* sama °F */
+    NEAR(dash_nice_step(144, 6, &m), 25, 1e-3f);  CHECK(m == 5);    /* vesi °F */
+    NEAR(dash_nice_step(5, 6, &m), 1, 1e-4f);
+    NEAR(dash_nice_step(6, 6, &m), 1, 1e-4f);                       /* täpselt mahub */
+}
+
 static void test_oil_curve(void)
 {
     /* vaikekõver: 800→70, 2000→120, 4000→200, 6000→250 kPa */
@@ -267,6 +296,8 @@ int main(void)
 
     test_decoder();
     test_oil_curve();
+    test_limits();
+    test_nice_step();
     test_lap_line();
     test_drag_dist();
     test_delta_px();

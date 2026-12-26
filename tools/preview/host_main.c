@@ -112,6 +112,11 @@ int main(void){
     for (float v0 = 0; v0 < 110; ) { v0 += accel[k] / 10 * (1 - v0 / 260); gps_kmh = v0; run(100); }
     for (float v0 = 110; v0 > 0; v0 -= 4) { gps_kmh = v0; run(100); }
   }
+  /* sõidu tipud (TULBAD, ANDMED): vaakum/tühikäik ja täisgaas */
+  { static float keep[SIG_COUNT]; memcpy(keep, v, sizeof(v));
+    v[SIG_MAP]=38; v[SIG_LAMBDA]=1.08f; v[SIG_OIL_PRESS]=190; v[SIG_OIL_TEMP]=78; v[SIG_CLT]=82; v[SIG_BATT]=13.4f; v[SIG_RPM]=1900; run(200);
+    v[SIG_MAP]=246; v[SIG_LAMBDA]=0.76f; v[SIG_OIL_PRESS]=560; v[SIG_OIL_TEMP]=121; v[SIG_CLT]=97; v[SIG_BATT]=14.4f; v[SIG_RPM]=7100; run(200);
+    memcpy(v, keep, sizeof(v)); run(200); }
   gps_kmh = 0; run(1200);
   dash_ui_set_page(8); run(1200); dump("5_kiirendus_valmis.ppm");   /* foorituled: kollased süttivad */
   /* 400 m režiim: üks sõit (~14 s), lõpp-pilt */
@@ -150,6 +155,7 @@ int main(void){
   g_set.road_mode = 1; lamps_set_test(LAMP_LEFT | LAMP_HIGH); stats_set_odo_km(123456);
   dash_ui_set_page(3); settle(); while ((g_fake_time_us / 333000) % 2) run(5); run(100); dump("4_analoog_tanavareziim.ppm");
   dash_ui_set_page(4); settle(); while ((g_fake_time_us / 333000) % 2) run(5); run(100); dump("4_oo_tanavareziim.ppm");
+  dash_ui_set_page(6); settle(); while ((g_fake_time_us / 333000) % 2) run(5); run(100); dump("4_tulbad_tanavareziim.ppm");
   dash_ui_set_page(7); settle(); while ((g_fake_time_us / 333000) % 2) run(5); run(100); dump("4_kokpit_tanavareziim.ppm");
   dash_ui_set_page(2); settle(); while ((g_fake_time_us / 333000) % 2) run(5); run(100); dump("4_tanav_tanavareziim.ppm");
   g_set.road_mode = 0; lamps_set_test(0);

@@ -68,6 +68,10 @@ typedef struct {
 extern const dash_page_t page_race, page_gauges, page_sweep, page_street, page_data,
                          page_accel, page_lap, page_classic, page_track, page_settings,
                          page_night, page_bars, page_cockpit;
+/* TULBAD vaate sõidu min/max nullimine (ANDMED → NULLI TIPUD) */
+void bars_reset_peaks(void);
+/* Skaala jaotus 1/2/2,5/5 × 10^n, nii et vahemikku mahub kuni max_steps jaotust; *minor = väikesi ühe suure kohta */
+float dash_nice_step(float range, int max_steps, int *minor);
 /* ECU nuppude paneel (SEADED vaate vahekaart, page_ecu.c) */
 void ecu_panel_create(lv_obj_t *parent);
 void ecu_panel_update(const dash_state_t *s);

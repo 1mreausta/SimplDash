@@ -208,7 +208,7 @@ typedef struct {
     { SIG_CLT,       "VESI",    "°C",  0, 1.0f, 40, 120 }, \
 }
 
-/* TULBAD: kuus püsttulpa vasakult paremale (riba skaala = bar_min..bar_max) */
+/* TULBAD: kuus näidikukaarti vasakult paremale (tulba skaala = bar_min..bar_max, punane ala = hoiatuse piir) */
 #define DASH_BARS { \
     { SIG_BOOST_BAR, "ÜLERÕHK",  "bar", 2, 1.0f,  -1, 2.5f }, \
     { SIG_OIL_PRESS, "ÕLI RÕHK", "bar", 1, 0.01f,  0, 7 }, \
@@ -216,6 +216,14 @@ typedef struct {
     { SIG_CLT,       "VESI",     "°C",  0, 1.0f,  40, 120 }, \
     { SIG_AFR,       "AFR",      "",    1, 1.0f,  10, 18 }, \
     { SIG_BATT,      "AKU",      "V",   1, 1.0f,  10, 15 }, \
+}
+
+/* TULBAD: neli kõrvalnäitu käigu kõrval (2 vasakul, 2 paremal) */
+#define DASH_BARS_MINI { \
+    { SIG_IAT,        "IAT",   "°C",  0, 1.0f,  0, 0 }, \
+    { SIG_FUEL_PRESS, "KÜTUS", "bar", 1, 0.01f, 0, 0 }, \
+    { SIG_EGT_MAX,    "EGT",   "°C",  0, 1.0f,  0, 0 }, \
+    { SIG_FUEL_DUTY,  "DUTY",  "%",   0, 1.0f,  0, 0 }, \
 }
 
 /* KOKPIT: keskel 2 veergu × 5 rida (vasak veerg ülevalt alla, siis parem); riba skaala = bar_min..bar_max */

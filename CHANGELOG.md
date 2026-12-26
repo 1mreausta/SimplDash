@@ -1,6 +1,14 @@
 # Muudatused
 
-## Järgmine versioon (veel välja andmata)
+## v0.6.3 – 2026-12-26
+- **TULBAD uuel kujul:** kuus näidikukaarti suure väärtuse, skaalaga tulba ja sõidu min/max-iga.
+  - Punane ala tulbal = hoiatuse piir SEADETEST; õlirõhul liigub piir pööretega (õlirõhu kõver).
+  - Ülerõhu tulp algab nullist (vaakum alla, rõhk üles), AFR tulp 14,7-st (rikas alla, lahja üles). Külm vesi
+    (< 60 °C) on sinine, hoiatuse korral läheb kogu kaart punaseks.
+  - Nooled tulba kõrval ja MIN / MAX kaardi all: loetakse töötava mootoriga, alates 5 s pärast käivitust;
+    nullimine ANDMED → NULLI TIPUD.
+  - Pöörete riba skaala ning kollase ja punase alaga; käigu kõrval IAT, kütuse rõhk, EGT ja pihustite töötsükkel;
+    all kell, olekulipud ja GPS. Tänavarežiimis suunatuled, kaugtuli ja läbisõit.
 - **KOKPIT:** tahhomeetri punase ala kohalt on eraldi punane joon eemaldatud (riba ise on seal punane); spidomeetri
   „300“ otsast kadus ekslik punane täpp.
 

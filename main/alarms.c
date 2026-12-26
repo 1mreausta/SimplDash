@@ -118,6 +118,28 @@ float alarms_oil_min(float rpm)
     return g_set.oil_kpa[n - 1];
 }
 
+/* hoiatuse i kehtivad piirid; õlirõhul pöörete kõvera järgi, liiga madalatel pööretel NAN */
+static void limits(const dash_state_t *s, int i, float *lo, float *hi)
+{
+    const dash_warning_t *w = &WARN[i];
+    float min_rpm = w->min_rpm;
+    *lo = g_set.warn_low[i];
+    *hi = g_set.warn_high[i];
+    if (w->sig == SIG_OIL_PRESS && g_set.oil_curve_on && !isnan(*lo)) {
+        *lo = alarms_oil_min(s->rpm);
+        min_rpm = DASH_OIL_MIN_RPM;
+    }
+    if (min_rpm > 0 && s->rpm < min_rpm) *lo = *hi = NAN;
+}
+
+void alarms_sig_limits(const dash_state_t *s, sig_id_t sig, float *lo, float *hi)
+{
+    *lo = *hi = NAN;
+    for (int i = 0; i < N_WARN; i++) {
+        if (WARN[i].sig == sig) { limits(s, i, lo, hi); return; }
+    }
+}
+
 void alarms_ack(void)
 {
     /* aeg pannakse järgmises eval-is (-1 = kinnitatud, aeg veel määramata) */
@@ -138,12 +160,9 @@ void alarms_eval(dash_state_t *s)
         const dash_warning_t *w = &WARN[i];
         bool over = false;
         float v = s->d.v[w->sig], lim = NAN;
-        float lo = g_set.warn_low[i], hi = g_set.warn_high[i], min_rpm = w->min_rpm;
-        if (w->sig == SIG_OIL_PRESS && g_set.oil_curve_on && !isnan(lo)) {
-            lo = alarms_oil_min(s->rpm);
-            min_rpm = DASH_OIL_MIN_RPM;
-        }
-        if (!s->stale && s->d.valid[w->sig] && !(min_rpm > 0 && s->rpm < min_rpm)) {
+        float lo, hi;
+        limits(s, i, &lo, &hi);
+        if (!s->stale && s->d.valid[w->sig]) {
             if (!isnan(hi) && v > hi) { over = true; lim = hi; }
             if (!isnan(lo) && v < lo) { over = true; lim = lo; }
         }

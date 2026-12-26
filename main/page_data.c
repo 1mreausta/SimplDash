@@ -32,6 +32,7 @@ static void on_reset(lv_event_t *e)
 {
     (void)e;
     reset_peaks();
+    bars_reset_peaks();
 }
 
 static void create(lv_obj_t *scr)

@@ -24,6 +24,8 @@ typedef struct {
 void alarms_eval(dash_state_t *s);
 /* Täisekraani hoiatus kinnitatud (puudutus): sama hoiatus ei kata ekraani 60 s */
 void alarms_ack(void);
+/* Signaali praegu kehtivad piirid (SI); NAN = ei kontrollita (ka siis, kui pöörded on liiga madalad) */
+void alarms_sig_limits(const dash_state_t *s, sig_id_t sig, float *lo, float *hi);
 /* Õlirõhu miinimum (kPa) antud pööretel */
 float alarms_oil_min(float rpm);
 
