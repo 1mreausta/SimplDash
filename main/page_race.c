@@ -26,6 +26,9 @@ static struct {
     int       rev_limit;
     dash_tile_obj_t tiles[N_TILES];
     dash_flags_t flags;
+    dash_lamps_t lamps;      /* tänavarežiim: suunatuled, kaugtuled, läbisõit */
+    lv_obj_t *odo;
+    char      odo_txt[20];
     lv_obj_t *gear, *speed, *rpm;
     char      gear_txt[4], speed_txt[8], rpm_txt[8];
     bool      gear_blue;
@@ -105,6 +108,14 @@ static void create(lv_obj_t *scr)
     lv_obj_align(p.gear, LV_ALIGN_TOP_MID, 0, -8);
     p.speed = dash_value_with_unit(center, 72, C_TEXT, "km/h", -32, 10);
     p.rpm   = dash_value_with_unit(center, 28, C_DIM, "rpm", 0, 4);
+
+    /* tänavarežiim: suunatuled keskosa ülanurkades (kella ja hoiatusriba all), kaugtuled ekraani ülanurgas,
+     * läbisõit keskosa all vasakul */
+    dash_lamps_create(&p.lamps, scr, cx + 6, W - cx - 6 - 52, 12, 190, 40);
+    lv_obj_set_y(p.lamps.o[2], 20);
+    p.odo = dash_label(scr, 20, C_DIM, "");
+    lv_obj_set_pos(p.odo, cx + 6, top + 336);
+    lv_obj_set_hidden(p.odo, true);
 }
 
 static void update(const dash_state_t *s)
@@ -154,6 +165,8 @@ static void update(const dash_state_t *s)
 
     for (size_t i = 0; i < N_TILES; i++) dash_tile_update(&p.tiles[i], s);
     dash_flags_update(&p.flags, s);
+    dash_lamps_update(&p.lamps, s);
+    dash_odo_update(p.odo, p.odo_txt, sizeof(p.odo_txt));
 }
 
 const dash_page_t page_race = { "RACE", 132, create, update, NULL, NULL, 938, 4, 292, 134, 664, 137 };

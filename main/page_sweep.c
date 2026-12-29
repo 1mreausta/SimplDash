@@ -109,6 +109,9 @@ static struct {
     int8_t    gear_state;
     dash_tile_obj_t tiles[N_TL + N_TR];
     dash_flags_t flags;
+    dash_lamps_t lamps;      /* tänavarežiim: suunatuled, kaugtuled, läbisõit */
+    lv_obj_t *odo;
+    char      odo_txt[20];
 } p;
 
 static lv_style_t st_red_ind, st_red_items;
@@ -267,6 +270,16 @@ static void create(lv_obj_t *scr)
         dash_tile_create(&p.tiles[N_TL + i], &TR[i], scr, W - 12 - tw, top + i * (th + gap), tw, th, 64);
     }
 
+    /* tänavarežiim: suunatuled all äärtes, läbisõit all keskel, kaugtuled kella ees */
+    dash_lamps_create(&p.lamps, scr, 16, W - 16 - 57, 16, 542, 44);
+    lv_obj_set_pos(p.lamps.o[2], 16, 5);
+    lv_obj_set_size(p.lamps.o[2], 38, 30);
+    p.odo = dash_label(scr, 24, C_DIM, "");
+    lv_obj_set_width(p.odo, 240);
+    lv_obj_set_style_text_align(p.odo, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_pos(p.odo, CX - 120, 556);
+    lv_obj_set_hidden(p.odo, true);
+
     p.last = -1;
     p.col = -1;
     p.rev_limit = DASH_RPM_MAX - 500;
@@ -319,6 +332,8 @@ static void update(const dash_state_t *s)
 
     for (size_t i = 0; i < N_TL + N_TR; i++) dash_tile_update(&p.tiles[i], s);
     dash_flags_update(&p.flags, s);
+    dash_lamps_update(&p.lamps, s);
+    dash_odo_update(p.odo, p.odo_txt, sizeof(p.odo_txt));
 }
 
-const dash_page_t page_sweep = { "KIIRUS", 44, create, update, NULL, NULL, 938, 4, 16, 4, 856, 4 };
+const dash_page_t page_sweep = { "KIIRUS", 44, create, update, NULL, NULL, 938, 4, 16, 4, 856, 4, 50 };

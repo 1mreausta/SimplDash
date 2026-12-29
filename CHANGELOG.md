@@ -1,8 +1,10 @@
 # Muudatused
 
-## Järgmine versioon (veel välja andmata)
+## v0.6.4 – 2026-12-29
 - **TÄNAV:** kellad on suuremad (läbimõõt 372 → 432 px, numbrid samuti) ja ulatuvad peaaegu ekraani servadeni; keskmine
   tulp on kitsam ja ribad kõrgemad. Spidomeetril on 50 km/h kriips punane.
+- **Tänavarežiim ka vaadetes RACE, RACE 2 ja KIIRUS:** suunatuled, kaugtuled ja läbisõit. RACE 2 ja KIIRUS vaates on
+  kaugtuled üleval vasakul kella ees.
 
 ## v0.6.3 – 2026-12-26
 - **TULBAD uuel kujul:** kuus näidikukaarti suure väärtuse, skaalaga tulba ja sõidu min/max-iga.

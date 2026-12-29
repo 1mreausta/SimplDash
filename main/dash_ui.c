@@ -63,6 +63,7 @@ static struct {
     /* GPS */
     lv_obj_t *gps_box, *gps_lbl, *clock_lbl;
     char      gps_txt[16], clock_txt[8];
+    int       clock_x;
     int8_t    gps_col;
     bool      gps_seen;
     bool      avail[N_PAGES];
@@ -92,7 +93,7 @@ static void open_page(int page, bool notify)
     lv_obj_align(ui.warn_box, LV_ALIGN_TOP_MID, 0, PAGES[page]->warn_y);
     if (ui.gps_box) {
         lv_obj_set_pos(ui.gps_box, PAGES[page]->gps_x, PAGES[page]->gps_y);
-        lv_obj_set_pos(ui.clock_lbl, PAGES[page]->clock_x, PAGES[page]->clock_y);
+        lv_obj_set_y(ui.clock_lbl, PAGES[page]->clock_y);
         lv_obj_set_pos(ui.demo_badge, PAGES[page]->demo_x, PAGES[page]->demo_y);
     }
     if (changed && notify) {
@@ -422,6 +423,11 @@ static void ui_tick(lv_timer_t *tm)
 
     /* GPS ikoon: roheline = asukoht olemas, kollane = otsib satelliite */
     lv_obj_set_hidden(ui.gps_box, !s.gps_ok || PAGES[ui.page]->gps_x < 0);   /* < 0 = vaade näitab ise */
+    const int clock_x = PAGES[ui.page]->clock_x + (g_set.road_mode ? PAGES[ui.page]->clock_road_dx : 0);
+    if (clock_x != ui.clock_x) {
+        lv_obj_set_x(ui.clock_lbl, clock_x);
+        ui.clock_x = clock_x;
+    }
     lv_obj_set_hidden(ui.clock_lbl, !(s.gps_ok && s.gps.time_valid) || PAGES[ui.page]->clock_x < 0);
     if (s.gps_ok) {
         char g[16];

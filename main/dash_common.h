@@ -63,6 +63,7 @@ typedef struct {
     int16_t gps_x, gps_y;                         /* GPS ikooni asukoht selles vaates (x < 0 = peidus) */
     int16_t clock_x, clock_y;                     /* kella asukoht (x < 0 = peidus) */
     int16_t demo_x, demo_y;                       /* DEMO märgi asukoht (x < 0 = peidus) */
+    int16_t clock_road_dx;                        /* tänavarežiimis nihkub kell nii palju paremale (kaugtuled selle ees) */
 } dash_page_t;
 
 extern const dash_page_t page_race, page_gauges, page_sweep, page_street, page_data,
@@ -159,3 +160,5 @@ void dash_lamps_tint(dash_lamps_t *l, lv_color_t on, lv_color_t off);
 void dash_lamps_update(dash_lamps_t *l, const dash_state_t *s);
 /* Läbisõit tekstina: "123 456 km" */
 void dash_fmt_odo(char *buf, size_t cap);
+/* läbisõidu silt: nähtav ainult tänavarežiimis; last = viimati näidatud tekst */
+void dash_odo_update(lv_obj_t *l, char *last, size_t cap);

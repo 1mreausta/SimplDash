@@ -158,6 +158,9 @@ int main(void){
   dash_ui_set_page(6); settle(); while ((g_fake_time_us / 333000) % 2) run(5); run(100); dump("4_tulbad_tanavareziim.ppm");
   dash_ui_set_page(7); settle(); while ((g_fake_time_us / 333000) % 2) run(5); run(100); dump("4_kokpit_tanavareziim.ppm");
   dash_ui_set_page(2); settle(); while ((g_fake_time_us / 333000) % 2) run(5); run(100); dump("4_tanav_tanavareziim.ppm");
+  dash_ui_set_page(0); settle(); while ((g_fake_time_us / 333000) % 2) run(5); run(100); dump("4_race_tanavareziim.ppm");
+  dash_ui_set_page(1); settle(); while ((g_fake_time_us / 333000) % 2) run(5); run(100); dump("4_race2_tanavareziim.ppm");
+  dash_ui_set_page(5); settle(); while ((g_fake_time_us / 333000) % 2) run(5); run(100); dump("4_kiirus_tanavareziim.ppm");
   g_set.road_mode = 0; lamps_set_test(0);
   /* shift + hoiatus (ribaga; suur täisekraani hoiatus eraldi pildil) */
   v[SIG_RPM]=7600; v[SIG_CLT]=109; v[SIG_GEAR]=4; flags = FLAG_LOGGING|FLAG_KNOCK;

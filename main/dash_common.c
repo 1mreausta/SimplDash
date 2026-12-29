@@ -463,3 +463,13 @@ void dash_fmt_odo(char *buf, size_t cap)
     if (km >= 1000) snprintf(buf, cap, "%ld %03ld km", km / 1000, km % 1000);
     else snprintf(buf, cap, "%ld km", km);
 }
+
+void dash_odo_update(lv_obj_t *l, char *last, size_t cap)
+{
+    const bool road = g_set.road_mode != 0;
+    if (lv_obj_is_hidden(l) == road) lv_obj_set_hidden(l, !road);
+    if (!road) return;
+    char buf[20];
+    dash_fmt_odo(buf, sizeof(buf));
+    dash_set_text_if(l, last, cap, buf);
+}

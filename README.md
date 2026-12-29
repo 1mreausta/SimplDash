@@ -25,6 +25,8 @@ phone (Wi-Fi) settings with over-the-air updates, and buttons that send CAN comm
 | RACE | RACE 2 |
 |---|---|
 | ![RACE](docs/1_race.png) | ![RACE 2](docs/1_race2.png) |
+| **RACE** (tänavarežiim) | **RACE 2** (tänavarežiim) |
+| ![RACE tänavarežiimis](docs/4_race_tanavareziim.png) | ![RACE 2 tänavarežiimis](docs/4_race2_tanavareziim.png) |
 | **TÄNAV** | **TÄNAV** (tänavarežiim) |
 | ![TÄNAV](docs/1_tanav.png) | ![TÄNAV tänavarežiimis](docs/4_tanav_tanavareziim.png) |
 | **ANALOOG** | **ANALOOG** (tänavarežiim) |
@@ -33,8 +35,8 @@ phone (Wi-Fi) settings with over-the-air updates, and buttons that send CAN comm
 | ![ÖÖ](docs/1_oo.png) | ![ÖÖ tänavarežiimis](docs/4_oo_tanavareziim.png) |
 | **TULBAD** (6 tulpa skaala, hoiatuse piiri ja sõidu min/max-iga) | **KOKPIT** (tahho ja spidomeeter äärtes, keskel 10 näidikut) |
 | ![TULBAD](docs/1_tulbad.png) | ![KOKPIT](docs/1_kokpit.png) |
-| **KOKPIT** (tänavarežiim: suunatuled, kaugtuli, läbisõit) | |
-| ![KOKPIT tänavarežiimis](docs/4_kokpit_tanavareziim.png) | |
+| **KOKPIT** (tänavarežiim: suunatuled, kaugtuli, läbisõit) | **KIIRUS** (tänavarežiim) |
+| ![KOKPIT tänavarežiimis](docs/4_kokpit_tanavareziim.png) | ![KIIRUS tänavarežiimis](docs/4_kiirus_tanavareziim.png) |
 | **KIIRUS** | **ANDMED** |
 | ![KIIRUS](docs/1_kiirus.png) | ![ANDMED](docs/1_andmed.png) |
 
@@ -124,7 +126,7 @@ Iga [reliisi](https://github.com/1mreausta/SimplDash/releases) juures on kaks fa
   Flash Address `0x0`, vali fail `simpldash-vX.Y.bin` → Program; või
 - **käsurealt:** `pip install esptool`, siis
   ```bash
-  esptool --chip esp32p4 write-flash 0x0 simpldash-v0.6.3.bin
+  esptool --chip esp32p4 write-flash 0x0 simpldash-v0.6.4.bin
   ```
 
 > **v0.3 või vanemalt v0.4-le: kindlasti USB kaudu, terve fail aadressile 0x0.** Versioonis 0.4 muutus välkmälu

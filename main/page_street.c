@@ -58,6 +58,9 @@ static struct {
     vstack_t   st[3];
     cell_t    cells[N_GRID];
     dash_flags_t flags;
+    dash_lamps_t lamps;      /* tänavarežiim: suunatuled, kaugtuled, läbisõit */
+    lv_obj_t *odo;
+    char      odo_txt[20];
 } p;
 
 static lv_point_precise_t s_line_pts[6];
@@ -258,6 +261,16 @@ static void create(lv_obj_t *scr)
     lv_obj_t *ru = dash_label(scr, 17, C_DIM, "rpm");
     lv_obj_set_pos(ru, W - 60, 174);
 
+    /* tänavarežiim: suunatuled ekraani äärtes keskkõrgusel, kaugtuled kella ees, läbisõit pöörete all */
+    dash_lamps_create(&p.lamps, scr, 16, W - 16 - 52, 16, 280, 40);
+    lv_obj_set_pos(p.lamps.o[2], 16, 5);
+    lv_obj_set_size(p.lamps.o[2], 38, 30);
+    p.odo = dash_label(scr, 20, C_DIM, "");
+    lv_obj_set_width(p.odo, 160);
+    lv_obj_set_style_text_align(p.odo, LV_TEXT_ALIGN_RIGHT, 0);
+    lv_obj_set_pos(p.odo, W - 36 - 160, 208);
+    lv_obj_set_hidden(p.odo, true);
+
     /* käik */
     p.gear = dash_label(scr, 230, C_TEXT, "-");
     lv_obj_set_width(p.gear, 300);
@@ -338,6 +351,8 @@ static void update(const dash_state_t *s)
         }
     }
     dash_flags_update(&p.flags, s);
+    dash_lamps_update(&p.lamps, s);
+    dash_odo_update(p.odo, p.odo_txt, sizeof(p.odo_txt));
 }
 
-const dash_page_t page_street = { "RACE 2", 400, create, update, NULL, NULL, 938, 4, 16, 4, 856, 4 };
+const dash_page_t page_street = { "RACE 2", 400, create, update, NULL, NULL, 938, 4, 16, 4, 856, 4, 50 };

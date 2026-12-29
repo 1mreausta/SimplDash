@@ -317,11 +317,7 @@ static void update(const dash_state_t *s)
     for (size_t i = 0; i < N_BOTTOM; i++) dash_tile_update(&p.bottom[i], s);
     dash_flags_update(&p.flags, s);
     dash_lamps_update(&p.lamps, s);
-    lv_obj_set_hidden(p.odo, !g_set.road_mode);
-    if (g_set.road_mode) {
-        dash_fmt_odo(buf, sizeof(buf));
-        dash_set_text_if(p.odo, p.odo_txt, sizeof(p.odo_txt), buf);
-    }
+    dash_odo_update(p.odo, p.odo_txt, sizeof(p.odo_txt));
 }
 
 const dash_page_t page_gauges = { "TÄNAV", 40, create, update, NULL, NULL, 938, 4, 16, 4, 856, 4 };
