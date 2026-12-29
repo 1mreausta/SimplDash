@@ -10,6 +10,7 @@
 #include "gps.h"
 #include "maxxecu.h"
 #include "settings.h"
+#include "tiles.h"
 
 #define W 1024
 #define H 600
@@ -117,23 +118,29 @@ int dash_delta_px(float delta, float range, int half);
 void dash_gear_text(const dash_state_t *s, char *buf, size_t cap);
 /* Kas mõni aktiivne hoiatus käib selle signaali kohta */
 bool dash_sig_alarm(const dash_state_t *s, sig_id_t sig);
-/* Ühikute teisendus seadete järgi (°C → °F, bar → psi); kutsu näidiku loomisel */
+/* Ühikute teisendus seadete järgi (°C → °F, bar → psi); vaated kasutavad tiles_get-i, mis teisendab ise */
 dash_tile_t dash_units(dash_tile_t c);
 /* Näidiku väärtus kuvatavates ühikutes (v × scale + offset) */
 float dash_tile_value(const dash_state_t *s, const dash_tile_t *cfg);
+/* Suurim font (px või väiksem), millega skaala äärmised väärtused mahuvad laiusse w */
+int dash_fit_px(const dash_tile_t *cfg, int px, int w);
+int dash_text_w(const char *t, int px);   /* teksti laius pikslites */
 /* Väärtus tekstina ("--" kui pole) */
 void dash_fmt(const dash_state_t *s, const dash_tile_t *cfg, char *buf, size_t cap);
 
 /* Näidiku-plaat: silt, ühik, väärtus, riba. Värvub hoiatuse korral punaseks. */
 typedef struct {
     dash_tile_t cfg;
+    uint8_t     group, idx;    /* koht (tiles.h) */
+    uint32_t    rev;
     lv_obj_t   *panel, *val, *bar, *lbl, *unit;
     char        last[16];
     int8_t      alarm;
     int8_t      cold;
 } dash_tile_obj_t;
 
-void dash_tile_create(dash_tile_obj_t *t, const dash_tile_t *cfg, lv_obj_t *parent,
+/* näit = tiles_get(group, idx); valiku muutumisel uuendab dash_tile_update sildi ise */
+void dash_tile_create(dash_tile_obj_t *t, int group, int idx, lv_obj_t *parent,
                       int x, int y, int w, int h, int val_px);
 void dash_tile_update(dash_tile_obj_t *t, const dash_state_t *s);
 

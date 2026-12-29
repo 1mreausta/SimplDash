@@ -6,21 +6,21 @@
 #include <string.h>
 #include "dash_common.h"
 
-static const dash_tile_t ROWS0[] = DASH_DATA_ROWS;
-static dash_tile_t ROWS[sizeof(ROWS0) / sizeof(ROWS0[0])];   /* ühikud teisendatud */
-#define N_ROWS (sizeof(ROWS0) / sizeof(ROWS0[0]))
+#define N_ROWS 24
+static dash_tile_t ROWS[N_ROWS];   /* praegused näidud, ühikud teisendatud */
 #define PER_COL ((N_ROWS + 1) / 2)
 
 typedef struct {
-    lv_obj_t *val, *min, *max;
+    lv_obj_t *val, *min, *max, *lbl, *unit;
     char      t_val[16], t_min[16], t_max[16];
-    float     lo, hi;
+    float     lo, hi;      /* ECU ühikutes, et ühikute vahetus tippe ei rikuks */
     bool      have;
     int8_t    alarm;
 } row_t;
 
 static struct {
     row_t rows[N_ROWS];
+    uint32_t rev;              /* näitude valik (tiles_rev) */
 } p;
 
 static void reset_peaks(void)
@@ -37,7 +37,6 @@ static void on_reset(lv_event_t *e)
 
 static void create(lv_obj_t *scr)
 {
-    for (size_t i = 0; i < N_ROWS; i++) ROWS[i] = dash_units(ROWS0[i]);
     lv_obj_t *t = dash_label(scr, 40, C_TEXT, "ANDMED");
     lv_obj_set_pos(t, 16, 6);
     lv_obj_t *st = dash_label(scr, 17, C_DIM, "min / max alates käivitusest või nullimisest");
@@ -80,9 +79,9 @@ static void create(lv_obj_t *scr)
         row_t *r = &p.rows[i];
         r->alarm = -1;
         lv_obj_t *bg = dash_box(scr, x0, y, col_w, row_h - 3, k % 2 ? C_BG : C_PANEL, 6);
-        lv_obj_t *l = dash_label(bg, 22, C_TEXT, ROWS[i].label);
+        lv_obj_t *l = r->lbl = dash_label(bg, 22, C_TEXT, "");
         lv_obj_align(l, LV_ALIGN_LEFT_MID, 10, 0);
-        lv_obj_t *u = dash_label(bg, 15, C_DIM, ROWS[i].unit);
+        lv_obj_t *u = r->unit = dash_label(bg, 15, C_DIM, "");
         lv_obj_align(u, LV_ALIGN_LEFT_MID, 150, 2);
 
         r->val = dash_label(bg, 32, C_TEXT, "--");
@@ -100,13 +99,26 @@ static void create(lv_obj_t *scr)
     }
 }
 
+static void apply_tiles(void)
+{
+    for (size_t i = 0; i < N_ROWS; i++) {
+        const dash_tile_t c = tiles_get(TG_DATA, i);
+        if (c.sig != ROWS[i].sig) p.rows[i].have = false;   /* teise näidu tipud ei kehti */
+        ROWS[i] = c;
+        lv_label_set_text(p.rows[i].lbl, c.label);
+        lv_label_set_text(p.rows[i].unit, c.unit);
+    }
+    p.rev = tiles_rev();
+}
+
 static void background(const dash_state_t *s)
 {
+    if (p.rev != tiles_rev()) apply_tiles();
     if (s->stale) return;
     for (size_t i = 0; i < N_ROWS; i++) {
         if (!s->d.valid[ROWS[i].sig]) continue;
         row_t *r = &p.rows[i];
-        float v = dash_tile_value(s, &ROWS[i]);
+        float v = s->d.v[ROWS[i].sig];
         if (!r->have) { r->lo = r->hi = v; r->have = true; }
         if (v < r->lo) r->lo = v;
         if (v > r->hi) r->hi = v;
@@ -121,10 +133,10 @@ static void update(const dash_state_t *s)
         const dash_tile_t *c = &ROWS[i];
         dash_fmt(s, c, buf, sizeof(buf));
         dash_set_text_if(r->val, r->t_val, sizeof(r->t_val), buf);
-        if (r->have) snprintf(buf, sizeof(buf), "%.*f", c->decimals, r->lo);
+        if (r->have) snprintf(buf, sizeof(buf), "%.*f", c->decimals, r->lo * c->scale + c->offset);
         else snprintf(buf, sizeof(buf), "--");
         dash_set_text_if(r->min, r->t_min, sizeof(r->t_min), buf);
-        if (r->have) snprintf(buf, sizeof(buf), "%.*f", c->decimals, r->hi);
+        if (r->have) snprintf(buf, sizeof(buf), "%.*f", c->decimals, r->hi * c->scale + c->offset);
         else snprintf(buf, sizeof(buf), "--");
         dash_set_text_if(r->max, r->t_max, sizeof(r->t_max), buf);
         int8_t al = dash_sig_alarm(s, c->sig) && s->blink;

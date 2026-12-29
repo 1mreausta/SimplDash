@@ -18,12 +18,8 @@
 #define TICK_LEN 16         /* numbriga kriips */
 #define SWEEP  270          /* kella kaare ulatus kraadides */
 
-static const dash_tile_t CENTER[] = DASH_GAUGES_CENTER;
-static const dash_tile_t BOTTOM[] = DASH_GAUGES_BOTTOM;
-static const dash_tile_t BAR_L = DASH_GAUGES_BAR_LEFT;
-static const dash_tile_t BAR_R = DASH_GAUGES_BAR_RIGHT;
-#define N_CENTER (sizeof(CENTER) / sizeof(CENTER[0]))
-#define N_BOTTOM (sizeof(BOTTOM) / sizeof(BOTTOM[0]))
+#define N_CENTER 5
+#define N_BOTTOM 4
 
 typedef struct {
     lv_obj_t *arc, *scale, *band;
@@ -42,7 +38,7 @@ typedef struct {
 
 typedef struct {
     dash_tile_t cfg;
-    lv_obj_t   *bar, *val;
+    lv_obj_t   *bar, *val, *cap;
     char        last[16];
     int8_t      alarm;
 } vbar_t;
@@ -50,14 +46,15 @@ typedef struct {
 static struct {
     gauge_t tach, spd;
     int     rev_limit;
-    lv_obj_t *gear, *rpm, *speed, *boost;
+    lv_obj_t *gear, *rpm, *speed, *boost, *boost_l;
+    uint32_t rev;            /* näitude valik (tiles_rev) */
     char    gear_txt[4], rpm_txt[8], speed_txt[8], boost_txt[12];
     int8_t  gear_blue;
     row_t   rows[N_CENTER];
     vbar_t  bl, br;
     dash_tile_obj_t bottom[N_BOTTOM];
     dash_flags_t flags;
-    dash_tile_t boost_cfg;   /* ühikud seadete järgi (bar/psi) */
+    dash_tile_t boost_cfg;   /* väike näit kiiruse all */
     dash_lamps_t lamps;      /* tänavarežiim: suunatuled, kaugtuled */
     lv_obj_t *odo;           /* tänavarežiim: läbisõit keskmise tulba all */
     char      odo_txt[20];
@@ -158,17 +155,14 @@ static lv_obj_t *centered_label(lv_obj_t *parent, int px, lv_color_t col, int x,
     return l;
 }
 
-static void vbar_create(vbar_t *b, const dash_tile_t *cfg, lv_obj_t *parent, int x)
+static void vbar_create(vbar_t *b, lv_obj_t *parent, int x)
 {
     memset(b, 0, sizeof(*b));
-    b->cfg = dash_units(*cfg);
-    cfg = &b->cfg;
     b->alarm = -1;
-    lv_obj_t *cap = centered_label(parent, 15, C_DIM, x - 25, 80, 60);
-    lv_label_set_text(cap, cfg->label);
+    b->cap = centered_label(parent, 15, C_DIM, x - 37, 80, 84);
     b->bar = dash_bar(parent, BAR_W, 360, true);
     lv_obj_set_pos(b->bar, x, 104);
-    b->val = centered_label(parent, 20, C_TEXT, x - 25, 468, 60);
+    b->val = centered_label(parent, 20, C_TEXT, x - 37, 468, 84);
 }
 
 static void vbar_update(vbar_t *b, const dash_state_t *s)
@@ -179,7 +173,7 @@ static void vbar_update(vbar_t *b, const dash_state_t *s)
     if (valid) snprintf(buf, sizeof(buf), "%.*f%s", b->cfg.decimals, v, b->cfg.unit);
     else snprintf(buf, sizeof(buf), "--");
     dash_set_text_if(b->val, b->last, sizeof(b->last), buf);
-    if (valid) dash_bar_set(b->bar, v, b->cfg.bar_min, b->cfg.bar_max);
+    dash_bar_set(b->bar, valid ? v : b->cfg.bar_min, b->cfg.bar_min, b->cfg.bar_max);
     int8_t al = dash_sig_alarm(s, b->cfg.sig);
     if (al != b->alarm) {
         lv_obj_set_style_bg_color(b->bar, al ? C_RED : C_ACCENT, LV_PART_INDICATOR);
@@ -229,21 +223,18 @@ static void create(lv_obj_t *scr)
     lv_label_set_text(rl, "RPM");
 
     p.speed = centered_label(scr, 130, C_TEXT, CX_R - 125, CY - 100, 250);
-    p.boost_cfg = dash_units((dash_tile_t){ SIG_BOOST_BAR, "ÜLERÕHK", "bar", 2, 1.0f });
-    lv_obj_t *bl = centered_label(scr, 17, C_DIM, CX_R - 70, CY + 58, 140);
-    lv_label_set_text_fmt(bl, "ÜLERÕHK %s", p.boost_cfg.unit);
+    p.boost_l = centered_label(scr, 17, C_DIM, CX_R - 70, CY + 58, 140);
     p.boost = centered_label(scr, 40, C_TEXT, CX_R - 80, CY + 76, 160);
 
     /* Keskmine tulp */
     const int col_x = BAR_X + BAR_W + 6, col_w = W - 2 * col_x, row_h = 66, top = 104;
     for (size_t i = 0; i < N_CENTER; i++) {
         row_t *r = &p.rows[i];
-        r->cfg = dash_units(CENTER[i]);
         r->alarm = -1;
         int y = top + i * (row_h + 6);
-        r->lbl = dash_label(scr, 17, C_DIM, r->cfg.label);
+        r->lbl = dash_label(scr, 17, C_DIM, "");
         lv_obj_set_pos(r->lbl, col_x, y + 4);
-        r->unit = dash_label(scr, 15, C_DIM, r->cfg.unit);
+        r->unit = dash_label(scr, 15, C_DIM, "");
         lv_obj_set_pos(r->unit, col_x, y + 26);
         r->val = dash_label(scr, 46, C_TEXT, "--");
         lv_obj_set_width(r->val, 90);
@@ -251,14 +242,14 @@ static void create(lv_obj_t *scr)
         lv_obj_set_pos(r->val, col_x + col_w - 90, y + 2);
         if (i + 1 < N_CENTER) dash_box(scr, col_x, y + row_h + 2, col_w, 1, C_LINE, 0);
     }
-    vbar_create(&p.bl, &BAR_L, scr, BAR_X);
-    vbar_create(&p.br, &BAR_R, scr, W - BAR_X - BAR_W);
+    vbar_create(&p.bl, scr, BAR_X);
+    vbar_create(&p.br, scr, W - BAR_X - BAR_W);
 
     /* Alumine rida */
     const int bw = 236, gap = 12;
     int bx = (W - (int)N_BOTTOM * bw - ((int)N_BOTTOM - 1) * gap) / 2;
     for (size_t i = 0; i < N_BOTTOM; i++) {
-        dash_tile_create(&p.bottom[i], &BOTTOM[i], scr, bx + i * (bw + gap), 524, bw, 66, 36);
+        dash_tile_create(&p.bottom[i], TG_STREET_B, i, scr, bx + i * (bw + gap), 524, bw, 66, 36);
     }
 
     p.rev_limit = DASH_RPM_MAX - 500;
@@ -270,9 +261,34 @@ static void create(lv_obj_t *scr)
     lv_obj_set_hidden(p.odo, true);
 }
 
+/* näidud (telefonist valitud või vaikimisi) siltidele */
+static void apply_tiles(void)
+{
+    p.rev = tiles_rev();
+    for (int i = 0; i < N_CENTER; i++) {
+        row_t *r = &p.rows[i];
+        r->cfg = tiles_get(TG_STREET_CENTER, i);
+        lv_label_set_text(r->lbl, r->cfg.label);
+        lv_label_set_text(r->unit, r->cfg.unit);
+        const int lw = LV_MAX(dash_text_w(r->cfg.label, 17), dash_text_w(r->cfg.unit, 15));   /* tulp on 100 px lai */
+        const int px = tiles_custom(TG_STREET_CENTER, i) ? dash_fit_px(&r->cfg, 46, 100 - 4 - lw) : 46;
+        lv_obj_set_style_text_font(r->val, dash_font(px), 0);
+        lv_obj_set_style_pad_top(r->val, (46 - px) / 2, 0);   /* väiksem number samale keskjoonele */
+        r->alarm = -1;
+    }
+    p.bl.cfg = tiles_get(TG_STREET_BAR, 0);
+    p.br.cfg = tiles_get(TG_STREET_BAR, 1);
+    lv_label_set_text(p.bl.cap, p.bl.cfg.label);
+    lv_label_set_text(p.br.cap, p.br.cfg.label);
+    p.bl.alarm = p.br.alarm = -1;
+    p.boost_cfg = tiles_get(TG_STREET_DIAL, 0);
+    lv_label_set_text_fmt(p.boost_l, "%s %s", p.boost_cfg.label, p.boost_cfg.unit);
+}
+
 static void update(const dash_state_t *s)
 {
     char buf[16];
+    if (p.rev != tiles_rev()) apply_tiles();
     if (s->rev_limit != p.rev_limit) {
         p.rev_limit = s->rev_limit;
         tach_set_limit(p.rev_limit);

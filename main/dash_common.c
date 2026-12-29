@@ -186,10 +186,11 @@ dash_tile_t dash_units(dash_tile_t c)
 {
     if (g_set.unit_temp_f && c.unit && !strcmp(c.unit, "°C")) {
         c.unit = "°F";
+        const float add = c.sig == SIG_EGT_DIFF ? 0 : 32;   /* temperatuuride vahe: ainult kordaja */
         c.scale *= 1.8f;
-        c.offset = c.offset * 1.8f + 32;
-        c.bar_min = c.bar_min * 1.8f + 32;
-        c.bar_max = c.bar_max * 1.8f + 32;
+        c.offset = c.offset * 1.8f + add;
+        c.bar_min = c.bar_min * 1.8f + add;
+        c.bar_max = c.bar_max * 1.8f + add;
     } else if (g_set.unit_press_psi && c.unit && !strcmp(c.unit, "bar")) {
         const float k = 14.50377f;
         c.unit = "psi";
@@ -200,6 +201,29 @@ dash_tile_t dash_units(dash_tile_t c)
         c.decimals = c.decimals > 1 ? 1 : 0;
     }
     return c;
+}
+
+int dash_text_w(const char *t, int px)
+{
+    lv_point_t sz;
+    lv_text_get_size(&sz, t, dash_font(px), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    return sz.x;
+}
+
+int dash_fit_px(const dash_tile_t *cfg, int px, int w)
+{
+    static const uint8_t SMALLER[] = { 40, 34, 30, 24, 20 };
+    for (size_t k = 0;; k++) {
+        int need = 0;
+        for (int e = 0; e < 2; e++) {
+            char t[16];
+            snprintf(t, sizeof(t), "%.*f", cfg->decimals, (double)(e ? cfg->bar_max : cfg->bar_min));
+            const int tw = dash_text_w(t, px);
+            need = LV_MAX(need, tw);
+        }
+        if (need <= w || k == sizeof(SMALLER)) return px;
+        px = LV_MIN(px, SMALLER[k]);
+    }
 }
 
 float dash_tile_value(const dash_state_t *s, const dash_tile_t *cfg)
@@ -214,22 +238,33 @@ void dash_fmt(const dash_state_t *s, const dash_tile_t *cfg, char *buf, size_t c
 }
 
 /* ---------------------------------------------------------------------- */
-void dash_tile_create(dash_tile_obj_t *t, const dash_tile_t *cfg, lv_obj_t *parent,
+static void tile_apply(dash_tile_obj_t *t)
+{
+    t->rev = tiles_rev();
+    t->cfg = tiles_get(t->group, t->idx);
+    lv_label_set_text(t->lbl, t->cfg.label);
+    lv_label_set_text(t->unit, t->cfg.unit);
+    t->alarm = -1;
+    t->cold = -1;
+}
+
+void dash_tile_create(dash_tile_obj_t *t, int group, int idx, lv_obj_t *parent,
                       int x, int y, int w, int h, int val_px)
 {
     memset(t, 0, sizeof(*t));
-    t->cfg = dash_units(*cfg);
-    cfg = &t->cfg;
+    t->group = (uint8_t)group;
+    t->idx = (uint8_t)idx;
     t->panel = dash_box(parent, x, y, w, h, C_PANEL, 8);
     lv_obj_set_style_border_color(t->panel, C_LINE, 0);
     lv_obj_set_style_border_width(t->panel, 1, 0);
 
-    t->lbl = dash_label(t->panel, 17, C_DIM, cfg->label);
+    t->lbl = dash_label(t->panel, 17, C_DIM, "");
     lv_obj_align(t->lbl, LV_ALIGN_TOP_LEFT, 10, 5);
-    t->unit = dash_label(t->panel, 17, C_DIM, cfg->unit);
+    t->unit = dash_label(t->panel, 17, C_DIM, "");
     lv_obj_align(t->unit, LV_ALIGN_TOP_RIGHT, -10, 5);
+    tile_apply(t);
 
-    bool has_bar = cfg->bar_max > cfg->bar_min;
+    bool has_bar = t->cfg.bar_max > t->cfg.bar_min;
     t->val = dash_label(t->panel, val_px, C_TEXT, "--");
     lv_obj_align(t->val, LV_ALIGN_RIGHT_MID, -10, has_bar ? 2 : 10);
 
@@ -237,18 +272,17 @@ void dash_tile_create(dash_tile_obj_t *t, const dash_tile_t *cfg, lv_obj_t *pare
         t->bar = dash_bar(t->panel, w - 20, 5, false);
         lv_obj_align(t->bar, LV_ALIGN_BOTTOM_MID, 0, -7);
     }
-    t->alarm = -1;
-    t->cold = -1;
 }
 
 void dash_tile_update(dash_tile_obj_t *t, const dash_state_t *s)
 {
     char buf[16];
+    if (t->rev != tiles_rev()) tile_apply(t);
     bool valid = s->d.valid[t->cfg.sig];
     float v = dash_tile_value(s, &t->cfg);
     dash_fmt(s, &t->cfg, buf, sizeof(buf));
     dash_set_text_if(t->val, t->last, sizeof(t->last), buf);
-    if (t->bar && valid) dash_bar_set(t->bar, v, t->cfg.bar_min, t->cfg.bar_max);
+    if (t->bar) dash_bar_set(t->bar, valid ? v : t->cfg.bar_min, t->cfg.bar_min, t->cfg.bar_max);
 
     int8_t al = dash_sig_alarm(s, t->cfg.sig) && s->blink;
     if (al != t->alarm) {

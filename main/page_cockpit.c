@@ -18,11 +18,11 @@
 #define C_SEG_OFF lv_color_hex(0x1A1F26)
 #define SPD_MAX 300
 
-static const dash_tile_t LIST[] = DASH_COCKPIT;
-#define N_LIST (int)(sizeof(LIST) / sizeof(LIST[0]))
+#define N_LIST 10
 
 static struct {
-    lv_obj_t   *rpm, *gear, *speed, *val[N_LIST], *bar[N_LIST];
+    lv_obj_t   *rpm, *gear, *speed, *lbl[N_LIST], *val[N_LIST], *bar[N_LIST];
+    uint32_t    rev;      /* näitude valik (tiles_rev) */
     dash_tile_t cfg[N_LIST];
     dash_flags_t flags;
     dash_lamps_t lamps;
@@ -537,11 +537,8 @@ static void create(lv_obj_t *scr)
     }
     for (int i = 0; i < N_LIST; i++) {
         const int x = 372 + (i / 5) * 146, y = 164 + (i % 5) * 60;
-        p.cfg[i] = dash_units(LIST[i]);
-        char buf[40];
-        snprintf(buf, sizeof(buf), p.cfg[i].unit[0] ? "%s · %s" : "%s", p.cfg[i].label, p.cfg[i].unit);
-        lv_obj_t *l = dash_label(scr, 16, C_DIM, buf);
-        lv_obj_set_pos(l, x, y);
+        p.lbl[i] = dash_label(scr, 16, C_DIM, "");
+        lv_obj_set_pos(p.lbl[i], x, y);
         p.val[i] = dash_label(scr, 30, C_TEXT, "");
         lv_obj_set_width(p.val[i], 134);
         lv_obj_set_style_text_align(p.val[i], LV_TEXT_ALIGN_RIGHT, 0);
@@ -552,9 +549,20 @@ static void create(lv_obj_t *scr)
     }
 }
 
+static void apply_tiles(void)
+{
+    p.rev = tiles_rev();
+    for (int i = 0; i < N_LIST; i++) {
+        p.cfg[i] = tiles_get(TG_COCKPIT, i);
+        lv_label_set_text_fmt(p.lbl[i], p.cfg[i].unit[0] ? "%s · %s" : "%s", p.cfg[i].label, p.cfg[i].unit);
+        p.hot[i] = -1;
+    }
+}
+
 static void update(const dash_state_t *s)
 {
     char buf[16];
+    if (p.rev != tiles_rev()) apply_tiles();
     if (s->rev_limit > 0 && s->rev_limit != p.rev_limit) set_band(s->rev_limit);
     float r = s->rpm > DASH_RPM_MAX ? DASH_RPM_MAX : s->rpm;
     const int rl = s->rev_limit > 0 ? s->rev_limit : DASH_RPM_MAX;

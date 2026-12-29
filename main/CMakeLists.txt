@@ -2,7 +2,7 @@ idf_component_register(
     SRCS "main.c" "lv_mem_psram.c" "maxxecu.c" "can_rx.c" "demo.c" "dash_ui.c" "dash_common.c" "boot_logo.c"
          "page_race.c" "page_gauges.c" "page_sweep.c" "page_street.c" "page_data.c"
          "gps.c" "page_accel.c" "page_lap.c" "page_classic.c" "needles.c"
-         "settings.c" "store.c" "alarms.c" "stats.c" "logger.c" "can_ecu.c" "lap_core.c"
+         "settings.c" "tiles.c" "store.c" "alarms.c" "stats.c" "logger.c" "can_ecu.c" "lap_core.c"
          "page_track.c" "page_night.c" "page_bars.c" "page_cockpit.c" "page_ecu.c" "page_settings.c" "wifi_web.c" "web_api.c" "web_page.c" "diag.c" "lamps.c"
     INCLUDE_DIRS "."
     EMBED_FILES "fonts/BarlowCondensed-Bold.ttf"

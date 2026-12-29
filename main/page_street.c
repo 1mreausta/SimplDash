@@ -27,22 +27,22 @@
 #define G_DIM     lv_color_hex(0x0F4C5C)
 #define C_SEG_OFF lv_color_hex(0x252A30)
 
-static const dash_tile_t GRID[] = DASH_STREET_GRID;
-static const dash_tile_t ST_L1 = DASH_STREET_STACK_L1;
-static const dash_tile_t ST_L2 = DASH_STREET_STACK_L2;
-static const dash_tile_t ST_R  = DASH_STREET_STACK_R;
-#define N_GRID (sizeof(GRID) / sizeof(GRID[0]))
+#define N_GRID 6
+#define ST_TOP 398       /* segmentribade ülaserv, segmendi kõrgus ja vahe */
+#define ST_SH  13
+#define ST_GAP 4
+#define ST_LEN (STACK_N * (ST_SH + ST_GAP) - ST_GAP)
 
 typedef struct {
     dash_tile_t cfg;
-    lv_obj_t   *seg[STACK_N], *val;
+    lv_obj_t   *seg[STACK_N], *val, *cap, *tick[6];   /* tick: skaala numbrid (ainult paremal) */
     int8_t      lit, alarm;
     char        last[16];
 } vstack_t;
 
 typedef struct {
     dash_tile_t cfg;
-    lv_obj_t   *val, *lbl;
+    lv_obj_t   *val, *unit, *lbl;
     char        last[16];
     int8_t      alarm;
 } cell_t;
@@ -55,6 +55,7 @@ static struct {
     lv_obj_t *gear, *glow, *speed, *rpm;
     char      gear_txt[4], speed_txt[8], rpm_txt[8];
     int8_t    glow_st;
+    uint32_t  rev;                    /* näitude valik (tiles_rev) */
     vstack_t   st[3];
     cell_t    cells[N_GRID];
     dash_flags_t flags;
@@ -149,32 +150,25 @@ static void paint_off(void)
     }
 }
 
-static void stack_create(vstack_t *s, const dash_tile_t *cfg, lv_obj_t *parent, int x, bool scale)
+static void stack_create(vstack_t *s, lv_obj_t *parent, int x, bool scale)
 {
     memset(s, 0, sizeof(*s));
-    s->cfg = dash_units(*cfg);
-    cfg = &s->cfg;
     s->lit = -1;
     s->alarm = -1;
-    const int top = 398, sh = 13, gap = 4, w = 52;
+    const int top = ST_TOP, sh = ST_SH, gap = ST_GAP, w = 52;
     for (int k = 0; k < STACK_N; k++) {
         /* k = 0 on alumine */
         s->seg[k] = dash_box(parent, x, top + (STACK_N - 1 - k) * (sh + gap), w, sh, C_SEG_OFF, 2);
     }
     if (scale) {
-        /* täisarvulised skaalamärgid vasakule */
-        for (int v = (int)ceilf(cfg->bar_min); v <= (int)floorf(cfg->bar_max); v++) {
-            float f = (v - cfg->bar_min) / (cfg->bar_max - cfg->bar_min);
-            int y = top + (int)((1.0f - f) * (STACK_N * (sh + gap) - gap)) - 12;
-            char t[6];
-            snprintf(t, sizeof(t), "%d", v);
-            lv_obj_t *l = dash_label(parent, 22, C_TEXT, t);
-            lv_obj_set_width(l, 30);
+        for (int k = 0; k < 6; k++) {   /* skaala numbrid vasakule: tekst ja kõrgus apply_tiles-is */
+            lv_obj_t *l = s->tick[k] = dash_label(parent, 22, C_TEXT, "");
+            lv_obj_set_width(l, 48);
             lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_RIGHT, 0);
-            lv_obj_set_pos(l, x - 40, y);
+            lv_obj_set_x(l, x - 58);
         }
     }
-    lv_obj_t *cap = dash_label(parent, 15, C_DIM, cfg->label);
+    lv_obj_t *cap = s->cap = dash_label(parent, 15, C_DIM, "");
     lv_obj_set_width(cap, 90);
     lv_obj_set_style_text_align(cap, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_pos(cap, x + w / 2 - 45, 568);
@@ -280,27 +274,57 @@ static void create(lv_obj_t *scr)
     /* alumine osa: eraldusjooned, segmentribad, ruudustik */
     dash_box(scr, 236, 396, 2, 190, G_DIM, 0);
     dash_box(scr, W - 238, 396, 2, 190, G_DIM, 0);
-    stack_create(&p.st[0], &ST_L1, scr, 40, false);
-    stack_create(&p.st[1], &ST_L2, scr, 140, false);
-    stack_create(&p.st[2], &ST_R, scr, W - 120, true);
+    stack_create(&p.st[0], scr, 40, false);
+    stack_create(&p.st[1], scr, 140, false);
+    stack_create(&p.st[2], scr, W - 120, true);
 
     const int gx = 250, gw = W - 500, cw = gw / 3, ch = 96, gy = 392;
     for (size_t i = 0; i < N_GRID; i++) {
         cell_t *c = &p.cells[i];
-        c->cfg = dash_units(GRID[i]);
         c->alarm = -1;
         lv_obj_t *cell = dash_box(scr, gx + (i % 3) * cw, gy + (i / 3) * ch, cw, ch, C_BG, 0);
         lv_obj_set_style_bg_opa(cell, LV_OPA_TRANSP, 0);
-        c->val = dash_value_with_unit(cell, 46, C_TEXT, c->cfg.unit, -30, 6);
+        c->val = dash_value_with_unit(cell, 46, C_TEXT, "", -30, 6);
+        c->unit = lv_obj_get_child(lv_obj_get_parent(c->val), 1);
         lv_label_set_text(c->val, "--");
-        c->lbl = dash_label(cell, 15, C_DIM, c->cfg.label);
+        c->lbl = dash_label(cell, 15, C_DIM, "");
         lv_obj_align(c->lbl, LV_ALIGN_BOTTOM_MID, 0, -8);
+    }
+}
+
+/* näidud (telefonist valitud või vaikimisi) siltidele ja skaalale */
+static void apply_tiles(void)
+{
+    p.rev = tiles_rev();
+    for (int i = 0; i < 3; i++) {
+        vstack_t *s = &p.st[i];
+        s->cfg = tiles_get(TG_RACE2_STACK, i);
+        lv_label_set_text(s->cap, s->cfg.label);
+        s->lit = s->alarm = -1;
+        if (!s->tick[0]) continue;
+        int minor, k = 0;
+        const float lo = s->cfg.bar_min, hi = s->cfg.bar_max, step = dash_nice_step(hi - lo, 4, &minor);
+        for (float v = ceilf(lo / step - 1e-3f) * step; v <= hi + step * 1e-3f && k < 6; v += step, k++) {
+            char t[12];
+            snprintf(t, sizeof(t), "%.4g", fabsf(v) < step * 1e-3f ? 0.0 : (double)v);
+            lv_label_set_text(s->tick[k], t);
+            lv_obj_set_y(s->tick[k], ST_TOP + (int)((1.0f - (v - lo) / (hi - lo)) * ST_LEN) - 12);
+        }
+        for (; k < 6; k++) lv_label_set_text(s->tick[k], "");
+    }
+    for (int i = 0; i < N_GRID; i++) {
+        cell_t *c = &p.cells[i];
+        c->cfg = tiles_get(TG_RACE2_GRID, i);
+        lv_label_set_text(c->lbl, c->cfg.label);
+        lv_label_set_text(c->unit, c->cfg.unit);
+        c->alarm = -1;
     }
 }
 
 static void update(const dash_state_t *s)
 {
     char buf[16];
+    if (p.rev != tiles_rev()) apply_tiles();
     float rpm = s->rpm;
     if (s->rev_limit != p.rev_limit) {
         p.rev_limit = s->rev_limit;

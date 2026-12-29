@@ -1,5 +1,13 @@
 # Muudatused
 
+## v0.7 – 2026-12-29
+- Kõigi vaadete näidud on telefonist valitavad: uus vahekaart *Näidikud* (vaade → koht → näit 76 näidu hulgast).
+  Muudatus on kohe ekraanil, jääb pärast süüte väljalülitamist meelde ja iga vaate saab eraldi vaikenäitudele taastada.
+- Ribade ja kellade skaalad (TULBAD, RACE 2, ANALOOG väikesed kellad) kohanduvad valitud näiduga;
+  TULBAD ja ANDMED alustavad muudetud koha min/max arvestust uuesti.
+- Ühikud (°C/°F, bar/psi) kehtivad nüüd kohe, taaskäivitust pole vaja.
+- *Vaikeseaded* taastab ka vaadete näidud.
+
 ## v0.6.4 – 2026-12-29
 - **TÄNAV:** kellad on suuremad (läbimõõt 372 → 432 px, numbrid samuti) ja ulatuvad peaaegu ekraani servadeni; keskmine
   tulp on kitsam ja ribad kõrgemad. Spidomeetril on 50 km/h kriips punane.

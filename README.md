@@ -126,7 +126,7 @@ Iga [reliisi](https://github.com/1mreausta/SimplDash/releases) juures on kaks fa
   Flash Address `0x0`, vali fail `simpldash-vX.Y.bin` → Program; või
 - **käsurealt:** `pip install esptool`, siis
   ```bash
-  esptool --chip esp32p4 write-flash 0x0 simpldash-v0.6.4.bin
+  esptool --chip esp32p4 write-flash 0x0 simpldash-v0.7.bin
   ```
 
 > **v0.3 või vanemalt v0.4-le: kindlasti USB kaudu, terve fail aadressile 0x0.** Versioonis 0.4 muutus välkmälu
@@ -236,7 +236,7 @@ Simulaatoris: nupud **GPS ühendatud** (G) ja **Kiirus: AUTO/ECU/GPS** (S); demo
   - **ECU** – nupud, mis saadavad MaxxECU-le käske (vt [MaxxECU](#maxxecu-lisakanalid-ja-nupud));
   - **SEADED** – piirid, õlirõhu kõver, shift-light, mootor, ühikud, logimine, Wi-Fi, ECU saatmine, vaadete peitmine.
     Ülal jaotiste kiirnupud (HOIATUSED, ÕLIRÕHK … VAATED), muutmine nuppudega − / +. Muudatused salvestatakse ise ~2 s
-    pärast; tärniga/„rakendub pärast taaskäivitust“ seaded (ühikud, Wi-Fi) hakkavad kehtima pärast süüte välja-sisse;
+    pärast; tärniga/„rakendub pärast taaskäivitust“ seaded (Wi-Fi nimi ja parool) hakkavad kehtima pärast süüte välja-sisse;
   - **SÕIT** – läbisõit, mootoritunnid, reis (km, kütus, keskmine ja hetke kulu, sõiduaeg, paagis); *NULLI REIS*;
   - **HOIATUSED** – hoiatuste logi; *KUSTUTA*;
   - **INFO** – ECU, GPS (satelliidid, Hz, baud), SD-kaart, Wi-Fi, versioon; *DEMO*; *VAIKESEADED* (2 vajutust 3 s jooksul);
@@ -293,6 +293,10 @@ CSV avab Excel, Google Sheets, RaceChrono (import), MegaLogViewer jt. Faile saab
 Dash teeb oma Wi-Fi võrgu (plaadi ESP32-C6 kiip): vaikimisi **SimplDash**, parool **simpldash**
 (muuda kindlasti – SEADED või veebilehel). Ühenda telefon selle võrguga ja ava **http://192.168.4.1**:
 - **Ülevaade** – põhinäidud, GPS, SD, läbisõit, reis (nulli reis, määra odomeeter);
+- **Näidikud** – iga vaate näidud: vali vaade, puuduta kohta ja vali loendist teine näit (mootor, rõhud,
+  temperatuurid, segu ja süüde, sõit, ECU, lisasisendid ja oma CAN-kanalid). Muudatus on kohe ekraanil ja jääb meelde;
+  muudetud kohal on sinine äär, *Taasta vaate vaikenäidud* viib vaate algseks. Kiirus, pöörded ja käik
+  on vaadete põhinäidud ja neid muuta ei saa; KIIRENDUS ja RADA vaates valitavaid näite pole;
 - **Seaded** – kõik SEADED vaate seaded + Wi-Fi nimi ja parool;
 - **Logid** – CSV-failide allalaadimine ja kustutamine; **Graafik** näitab sõitu kohe telefonis (vaikimisi pöörded,
   kiirus, ülerõhk ja AFR, kanaleid saab valida): puuduta graafikut, et näha sel hetkel väärtusi, „+“ suurendab
@@ -363,8 +367,9 @@ Kõik näidikud, hoiatuspiirid, shift-lightid ja iga vaate näidikud:
 `DASH_DATA_ROWS` = ANDMED).
 Suur osa seadeid (piirid, õlirõhu kõver, shift-light, pihustid, ühikud °C/°F ja bar/psi, ajavöönd, logimine,
 Wi-Fi, vaadete peitmine) on muudetavad ka ekraanil (**SEADED**) ja telefonist – siis pole vaja püsivara
-uuesti laadida. `dash_config.h` väärtused on vaikeväärtused (SEADED → telefonis *Vaikeseaded* taastab need).
-Ühikud (°F, psi) kehtivad numbritele ja ribadele; osutitega kellade skaalad (ANALOOG, TÄNAV kaared)
+uuesti laadida. Vaadete näidud saab valida telefonist (**Näidikud**); uue näidu lisamiseks loendisse vt
+[`main/tiles.c`](main/tiles.c). `dash_config.h` väärtused on vaikeväärtused (SEADED → telefonis *Vaikeseaded* taastab need).
+Ühikud (°F, psi) kehtivad kohe numbritele ja ribadele; osutitega kellade skaalad (ANALOOG, TÄNAV kaared)
 jäävad alati meetrilisteks (°C, bar, km/h).
 CAN-pinnid, bitikiirus, listen-only, suunatulede ja kaugtulede pinnid: `idf.py menuconfig` → SimplDash.
 Režiim AINULT RADA / TÄNAV: SEADED → VAATED → Režiim (vt [tänavarežiim](docs/tanavareziim.md)).
@@ -425,6 +430,7 @@ Joonistab kõik vaated, ka hoiatusega. Kasutab sama UI koodi – muuda disaini j
 | `main/dash_common.c` | ühised vidinad (näidiku-plaat, olekulipud, fondid) |
 | `main/page_*.c` | vaated: race, gauges (TÄNAV), sweep (KIIRUS), street (RACE 2), classic (ANALOOG), accel (KIIRENDUS), lap (RING), track (RADA), data (ANDMED), settings (SEADED); page_ecu.c = SEADED vaate ECU vahekaart |
 | `main/settings.c`, `main/store.c` | ekraanil/telefonis muudetavad seaded ja püsimälu (NVS) |
+| `main/tiles.c` | vaadete näidud: valikute kataloog, telefonist tehtud valikud ja vaikimisi näidud |
 | `main/alarms.c` | hoiatused, õlirõhu kõver, ECU olekuhoiatused, hoiatuste logi |
 | `main/stats.c` | läbisõit, mootoritunnid, reis ja kütusekulu |
 | `main/logger.c` | sõidulogi SD-kaardile (CSV) |

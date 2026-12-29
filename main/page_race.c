@@ -9,12 +9,9 @@
 #define N_LEDS  15
 #define N_SEGS  72
 
-static const dash_tile_t TL[] = DASH_TILES_LEFT;
-static const dash_tile_t TR[] = DASH_TILES_RIGHT;
-static const dash_tile_t TB[] = DASH_TILES_BOTTOM;
-#define N_TL (sizeof(TL) / sizeof(TL[0]))
-#define N_TR (sizeof(TR) / sizeof(TR[0]))
-#define N_TB (sizeof(TB) / sizeof(TB[0]))
+#define N_TL 4
+#define N_TR 4
+#define N_TB 6
 #define N_TILES (N_TL + N_TR + N_TB)
 
 static struct {
@@ -86,16 +83,16 @@ static void create(lv_obj_t *scr)
     /* Tulbad: y 136..496 */
     const int top = 136, tile_h = 84, gap = 8, col_w = 262;
     for (size_t i = 0; i < N_TL; i++) {
-        dash_tile_create(&p.tiles[i], &TL[i], scr, 12, top + i * (tile_h + gap), col_w, tile_h, 52);
+        dash_tile_create(&p.tiles[i], TG_RACE_L, i, scr, 12, top + i * (tile_h + gap), col_w, tile_h, 52);
     }
     for (size_t i = 0; i < N_TR; i++) {
-        dash_tile_create(&p.tiles[N_TL + i], &TR[i], scr, W - 12 - col_w, top + i * (tile_h + gap),
+        dash_tile_create(&p.tiles[N_TL + i], TG_RACE_R, i, scr, W - 12 - col_w, top + i * (tile_h + gap),
                          col_w, tile_h, 52);
     }
     /* Alumine rida: y 506..590 */
     const int bw = (W - 24 - (int)(N_TB - 1) * gap) / (int)N_TB;
     for (size_t i = 0; i < N_TB; i++) {
-        dash_tile_create(&p.tiles[N_TL + N_TR + i], &TB[i], scr, 12 + i * (bw + gap), 506, bw, 84, 40);
+        dash_tile_create(&p.tiles[N_TL + N_TR + i], TG_RACE_B, i, scr, 12 + i * (bw + gap), 506, bw, 84, 40);
     }
 
     /* Keskosa */

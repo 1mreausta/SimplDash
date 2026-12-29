@@ -2,6 +2,8 @@
  * Veebilehe API (ühine plaadi Wi-Fi serverile ja simulaatorile):
  *   /            leht (web_page.html)
  *   /api/status  olek (JSON)        /api/settings  seaded (JSON)
+ *   /api/tiles   vaadete näidud ja kataloog          /api/tile?g=..&i=..&id=..  koha näit
+ *   /api/tiles_reset?view=..   vaate vaikenäidud
  *   /api/set?key=..&val=..          /api/alarms    hoiatuste logi
  *   /api/logs    logifailid         /logs/<fail>   allalaadimine   /api/del?f=..
  *   /api/trip_reset  /api/odo?km=..  /api/alarms_clear  /api/defaults

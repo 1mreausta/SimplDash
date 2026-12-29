@@ -91,10 +91,8 @@ static void sep_draw(lv_event_t *e)
     }
 }
 
-static const dash_tile_t TL[] = DASH_SWEEP_LEFT;
-static const dash_tile_t TR[] = DASH_SWEEP_RIGHT;
-#define N_TL (sizeof(TL) / sizeof(TL[0]))
-#define N_TR (sizeof(TR) / sizeof(TR[0]))
+#define N_TL 3
+#define N_TR 3
 
 static struct {
     lv_obj_t *arc, *band, *scale;
@@ -264,10 +262,10 @@ static void create(lv_obj_t *scr)
     /* külgede näidikud */
     const int tw = 200, th = 140, gap = 12, top = CY - 278;
     for (size_t i = 0; i < N_TL; i++) {
-        dash_tile_create(&p.tiles[i], &TL[i], scr, 12, top + i * (th + gap), tw, th, 64);
+        dash_tile_create(&p.tiles[i], TG_SWEEP_L, i, scr, 12, top + i * (th + gap), tw, th, 64);
     }
     for (size_t i = 0; i < N_TR; i++) {
-        dash_tile_create(&p.tiles[N_TL + i], &TR[i], scr, W - 12 - tw, top + i * (th + gap), tw, th, 64);
+        dash_tile_create(&p.tiles[N_TL + i], TG_SWEEP_R, i, scr, W - 12 - tw, top + i * (th + gap), tw, th, 64);
     }
 
     /* tänavarežiim: suunatuled all äärtes, läbisõit all keskel, kaugtuled kella ees */

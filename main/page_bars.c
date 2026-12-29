@@ -8,11 +8,8 @@
 #include "alarms.h"
 #include "dash_common.h"
 
-static const dash_tile_t COLS[] = DASH_BARS;
-static const dash_tile_t MINI[] = DASH_BARS_MINI;
-#define N_COL  (int)(sizeof(COLS) / sizeof(COLS[0]))
-#define N_MINI (int)(sizeof(MINI) / sizeof(MINI[0]))
-_Static_assert(sizeof(COLS) / sizeof(COLS[0]) == 6 && sizeof(MINI) / sizeof(MINI[0]) == 4, "TULBAD: 6 tulpa + 4 näitu");
+#define N_COL  6
+#define N_MINI 4
 
 /* pöörete riba (objekti sees: raam 0..RPM_H, all kriipsud ja numbrid) */
 #define RPM_X   16
@@ -45,7 +42,7 @@ _Static_assert(sizeof(COLS) / sizeof(COLS[0]) == 6 && sizeof(MINI) / sizeof(MINI
 
 typedef struct {
     dash_tile_t cfg;
-    lv_obj_t   *card, *lbl, *val, *gauge, *lo, *hi;
+    lv_obj_t   *card, *lbl, *unit, *val, *gauge, *lo, *hi;
     char        t_val[16], t_lo[16], t_hi[16];
     int8_t      state;                /* 0 korras, 1 külm (vesi), 2 hoiatus, 3 andmed puuduvad */
     lv_color_t  col;
@@ -56,7 +53,8 @@ typedef struct {
 } col_t;
 
 static struct {
-    lv_obj_t    *rpm_bar, *rpm, *gear, *gear_box, *speed, *mval[N_MINI], *odo;
+    lv_obj_t    *rpm_bar, *rpm, *gear, *gear_box, *speed, *mval[N_MINI], *mlbl[N_MINI], *odo;
+    uint32_t     rev;      /* näitude valik (tiles_rev) */
     col_t        c[N_COL];
     dash_tile_t  mini[N_MINI];
     dash_flags_t flags;
@@ -284,20 +282,12 @@ static lv_obj_t *canvas(lv_obj_t *par, int x, int y, int w, int h, lv_event_cb_t
 static void card_create(lv_obj_t *scr, int i)
 {
     col_t *c = &p.c[i];
-    c->cfg = dash_units(COLS[i]);
-    c->state = -1;
-    c->col = C_ACCENT;
-    c->step = dash_nice_step(c->cfg.bar_max - c->cfg.bar_min, 6, &c->minor);
-    c->dec = c->step == roundf(c->step) ? 0 : 1;
-    c->y = c->y_min = c->y_max = c->z_lo = c->z_hi = -1;
-    c->y0 = y_of(c, c->cfg.sig == SIG_AFR ? DASH_AFR_STOICH : fmaxf(c->cfg.bar_min, 0));
-
     c->card = dash_box(scr, RPM_X + i * CARD_DX, CARD_Y, CARD_W, CARD_H, C_PANEL, 10);   /* ühtlane: tume üleminek teeb 16-bitises värvis triibud */
     lv_obj_set_style_border_color(c->card, C_LINE, 0);
     lv_obj_set_style_border_width(c->card, 2, 0);
     /* lapsed paigutatakse raami siseserva suhtes (2 px) */
-    c->lbl = text(c->card, 20, C_DIM, 10, 6, CARD_W - 60, LV_TEXT_ALIGN_LEFT, c->cfg.label);
-    text(c->card, 20, C_DIM, CARD_W - 64, 6, 50, LV_TEXT_ALIGN_RIGHT, c->cfg.unit);
+    c->lbl = text(c->card, 20, C_DIM, 10, 6, CARD_W - 24, LV_TEXT_ALIGN_LEFT, "");
+    c->unit = text(c->card, 20, C_DIM, CARD_W - 64, 6, 50, LV_TEXT_ALIGN_RIGHT, "");
     c->val = text(c->card, 64, C_TEXT, 0, 26, CARD_W - 4, LV_TEXT_ALIGN_CENTER, "");
     c->gauge = canvas(c->card, 0, G_Y, CARD_W - 4, G_H, gauge_draw, c);
     const int half = (CARD_W - 4) / 2;
@@ -307,6 +297,34 @@ static void card_create(lv_obj_t *scr, int i)
     text(c->card, 16, C_DIM, half, 325, half, LV_TEXT_ALIGN_CENTER, "MAX");
     c->lo = text(c->card, 24, C_DIM, 0, 341, half, LV_TEXT_ALIGN_CENTER, "");
     c->hi = text(c->card, 24, C_TEXT, half, 341, half, LV_TEXT_ALIGN_CENTER, "");
+}
+
+/* näidud (telefonist valitud või vaikimisi) kaartidele ja kõrvalnäitudele */
+static void apply_tiles(void)
+{
+    for (int i = 0; i < N_COL; i++) {
+        col_t *c = &p.c[i];
+        const sig_id_t old = c->cfg.sig;
+        c->cfg = tiles_get(TG_BARS, i);
+        if (p.rev && c->cfg.sig != old) s_peak[i].have = false;   /* teise näidu tipud ei kehti */
+        c->state = -1;
+        c->col = C_ACCENT;
+        c->step = dash_nice_step(c->cfg.bar_max - c->cfg.bar_min, 6, &c->minor);
+        c->dec = c->step == roundf(c->step) ? 0 : fabsf(c->step * 10 - roundf(c->step * 10)) < 1e-3f ? 1 : 2;
+        c->y = c->y_min = c->y_max = c->z_lo = c->z_hi = -1;
+        const float zero = c->cfg.sig == SIG_AFR ? DASH_AFR_STOICH
+                         : c->cfg.sig == SIG_LAMBDA || c->cfg.sig == SIG_LAMBDA_A || c->cfg.sig == SIG_LAMBDA_B ? 1 : 0;
+        c->y0 = y_of(c, fmaxf(c->cfg.bar_min, zero));
+        lv_label_set_text(c->lbl, c->cfg.label);
+        lv_label_set_text(c->unit, c->cfg.unit);
+        lv_obj_invalidate(c->gauge);
+    }
+    for (int i = 0; i < N_MINI; i++) {
+        p.mini[i] = tiles_get(TG_BARS_MINI, i);
+        lv_label_set_text_fmt(p.mlbl[i], p.mini[i].unit[0] ? "%s · %s" : "%s", p.mini[i].label, p.mini[i].unit);
+        p.mhot[i] = -1;
+    }
+    p.rev = tiles_rev();
 }
 
 static void create(lv_obj_t *scr)
@@ -328,12 +346,8 @@ static void create(lv_obj_t *scr)
 
     static const int16_t MX[N_MINI] = { 226, 318, 624, 716 };
     for (int i = 0; i < N_MINI; i++) {
-        p.mini[i] = dash_units(MINI[i]);
-        char buf[48];
-        snprintf(buf, sizeof(buf), p.mini[i].unit[0] ? "%s · %s" : "%s", p.mini[i].label, p.mini[i].unit);
-        text(scr, 16, C_DIM, MX[i], 98, 84, LV_TEXT_ALIGN_CENTER, buf);
+        p.mlbl[i] = text(scr, 16, C_DIM, MX[i] - 4, 98, 92, LV_TEXT_ALIGN_CENTER, "");
         p.mval[i] = text(scr, 34, C_TEXT, MX[i], 118, 84, LV_TEXT_ALIGN_CENTER, "");
-        p.mhot[i] = -1;
     }
     dash_box(scr, 313, 104, 1, 48, C_LINE, 0);
     dash_box(scr, 711, 104, 1, 48, C_LINE, 0);
@@ -440,12 +454,13 @@ static void update(const dash_state_t *s)
 /* tipud: ainult töötava mootoriga, alates 5 s pärast käivitust */
 static void background(const dash_state_t *s)
 {
+    if (p.rev != tiles_rev()) apply_tiles();
     if (s->stale || s->rpm < DASH_OIL_MIN_RPM) { s_run_us = 0; return; }
     if (!s_run_us) s_run_us = s->now_us;
     if (s->now_us - s_run_us < PEAK_DELAY_US) return;
     for (int i = 0; i < N_COL; i++) {
-        if (!s->d.valid[COLS[i].sig]) continue;
-        const float v = s->d.v[COLS[i].sig];
+        if (!s->d.valid[p.c[i].cfg.sig]) continue;
+        const float v = s->d.v[p.c[i].cfg.sig];
         if (!s_peak[i].have || v < s_peak[i].lo) s_peak[i].lo = v;
         if (!s_peak[i].have || v > s_peak[i].hi) s_peak[i].hi = v;
         s_peak[i].have = true;

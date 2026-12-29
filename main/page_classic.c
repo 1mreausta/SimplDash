@@ -21,13 +21,18 @@
 
 typedef struct {
     lv_obj_t *face, *scale, *needle, *unit, *lcd, *lcd_txt;
-    int32_t   min, max, last, rot, sweep;
+    float     min, max;
+    int32_t   last, rot, sweep;
     char      t_lcd[12], t_unit[16];
     int8_t    rim;
 } cg_t;
 
 static struct {
-    cg_t clt, spd, tach, oil;
+    cg_t spd, tach, small[2];         /* small: valitavad kellad nurkades */
+    dash_tile_t cfg[2];
+    char      t_num[2][3][8];         /* väikeste kellade skaala numbrid */
+    const char *num[2][4];
+    uint32_t  rev;                    /* näitude valik (tiles_rev) */
     lv_obj_t *zone_y, *zone_r;
     int rev_limit;
     lv_obj_t *ind_demo, *ind_gps;     /* mustad märgutuled spidomeetris */
@@ -327,16 +332,47 @@ static void create(lv_obj_t *scr)
 
     /* väikesed: vesi ja õlirõhk alumistes nurkades, osaliselt suurte peal (nagu ANALOOG); kütusekulu pole */
     const int sr = 86, sc = 4 + sr + 5, scy = H - sc - 33;   /* 33 px ≈ 0,5 cm (7" ekraan ~6,6 px/mm) */
-    cg_create(&p.clt, scr, sc, scy, sr, 40, 130, 7, 3, 135, 90, CLT_TXT, 22, "°C", 0, SMALL(sr));
-    cg_create(&p.oil, scr, W - sc, scy, sr, 0, DASH_OIL_GAUGE_MAX, DASH_OIL_GAUGE_MAX + 1, 4, 135, 90,
-              NULL, 20, "bar", 0, SMALL(sr));
-    lv_image_set_scale(p.clt.needle, 256 * sr / 68);   /* väike osuti on tehtud 68 px raadiusele */
-    lv_image_set_scale(p.oil.needle, 256 * sr / 68);
+    for (int i = 0; i < 2; i++) {
+        cg_create(&p.small[i], scr, i ? W - sc : sc, scy, sr, 0, 8, 9, 4, 135, 90, NULL, 20, "", 0, SMALL(sr));
+        lv_image_set_scale(p.small[i].needle, 256 * sr / 68);   /* väike osuti on tehtud 68 px raadiusele */
+        lv_obj_set_style_text_line_space(p.small[i].unit, -2, 0);
+    }
+}
+
+/* väikeste kellade näit: vesi (C–H) ja õlirõhk nagu originaalis, muudel skaala algus, keskkoht ja lõpp + nimi */
+static void apply_tiles(void)
+{
+    p.rev = tiles_rev();
+    for (int i = 0; i < 2; i++) {
+        cg_t *g = &p.small[i];
+        dash_tile_t c = tiles_raw(TG_ANALOG, i);   /* osutitega kellad on alati meetrilised */
+        const tile_group_t *grp = tiles_group(TG_ANALOG);
+        const bool clt = c.sig == SIG_CLT, plain = clt || c.sig == SIG_OIL_PRESS;
+        for (int k = 0; k < grp->n; k++) if (grp->def[k].sig == c.sig) c = grp->def[k];   /* sama skaala mõlemal pool */
+        p.cfg[i] = c;
+        g->min = c.bar_min;
+        g->max = c.bar_max;
+        g->last = INT32_MIN;
+        g->rim = -1;
+        size_t len = 0;
+        for (int k = 0; k < 3; k++) {
+            snprintf(p.t_num[i][k], sizeof(p.t_num[i][k]), "%.4g", (double)(c.bar_min + (c.bar_max - c.bar_min) * k / 2));
+            p.num[i][k] = p.t_num[i][k];
+            len = LV_MAX(len, strlen(p.t_num[i][k]));
+        }
+        lv_scale_set_total_tick_count(g->scale, clt ? 7 : 9);
+        lv_scale_set_major_tick_every(g->scale, clt ? 3 : 4);
+        lv_scale_set_text_src(g->scale, clt ? CLT_TXT : p.num[i]);
+        lv_obj_set_style_text_font(g->scale, dash_font(clt ? 22 : len > 3 ? 16 : 20), LV_PART_INDICATOR);
+        if (plain) lv_label_set_text(g->unit, c.unit);
+        else lv_label_set_text_fmt(g->unit, "%s\n%s", c.label, c.unit);
+    }
 }
 
 static void update(const dash_state_t *s)
 {
     char buf[16];
+    if (p.rev != tiles_rev()) apply_tiles();
     if (s->rev_limit != p.rev_limit) {
         p.rev_limit = s->rev_limit;
         set_zones(p.rev_limit);
@@ -369,12 +405,11 @@ static void update(const dash_state_t *s)
     cg_rim(&p.tach, s->flashing && s->blink_fast ? 2 : 0);
 
 
-    cg_set(&p.clt, s->d.valid[SIG_CLT] ? s->d.v[SIG_CLT] : 40, 1);
-    cg_rim(&p.clt, dash_sig_alarm(s, SIG_CLT) && s->blink ? 1 : 0);
-
-    float oil = s->d.valid[SIG_OIL_PRESS] ? s->d.v[SIG_OIL_PRESS] * 0.01f : 0;   /* kPa → bar */
-    cg_set(&p.oil, oil, 1);
-    cg_rim(&p.oil, dash_sig_alarm(s, SIG_OIL_PRESS) && s->blink ? 1 : 0);
+    for (int i = 0; i < 2; i++) {
+        const dash_tile_t *c = &p.cfg[i];
+        cg_set(&p.small[i], s->d.valid[c->sig] ? dash_tile_value(s, c) : c->bar_min, 1);
+        cg_rim(&p.small[i], dash_sig_alarm(s, c->sig) && s->blink ? 1 : 0);
+    }
 }
 
 const dash_page_t page_classic = { "ANALOOG", 8, create, update, NULL, NULL, -1, 0, -1, 0, -1, 0 };

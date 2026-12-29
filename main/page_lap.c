@@ -12,10 +12,8 @@
 
 #include "lap_core.h"
 
-static const dash_tile_t TL[] = DASH_LAP_LEFT;
-static const dash_tile_t TR[] = DASH_LAP_RIGHT;
-#define N_TL (sizeof(TL) / sizeof(TL[0]))
-#define N_TR (sizeof(TR) / sizeof(TR[0]))
+#define N_TL 4
+#define N_TR 4
 
 static struct {
     lv_obj_t *time, *info, *hint, *last_v, *best_v, *delta_v, *hist_l, *live_d, *sect_l;
@@ -51,10 +49,10 @@ static void create(lv_obj_t *scr)
     /* külgedel 4 + 4 näidikut, keskel ringiaeg */
     const int tw = 200, th = 86, tg = 8, ty = 46;
     for (size_t i = 0; i < N_TL; i++) {
-        dash_tile_create(&p.tiles[i], &TL[i], scr, 12, ty + i * (th + tg), tw, th, 44);
+        dash_tile_create(&p.tiles[i], TG_LAP_L, i, scr, 12, ty + i * (th + tg), tw, th, 44);
     }
     for (size_t i = 0; i < N_TR; i++) {
-        dash_tile_create(&p.tiles[N_TL + i], &TR[i], scr, W - 12 - tw, ty + i * (th + tg), tw, th, 44);
+        dash_tile_create(&p.tiles[N_TL + i], TG_LAP_R, i, scr, W - 12 - tw, ty + i * (th + tg), tw, th, 44);
     }
     const int cx = 12 + tw + 12, cw = W - 2 * cx;
 

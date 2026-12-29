@@ -11,6 +11,7 @@
 #include "logger.h"
 #include "settings.h"
 #include "stats.h"
+#include "tiles.h"
 #include "version.h"
 
 static char s_out[24 * 1024];
@@ -165,6 +166,49 @@ static void settings_json(void)
     out("]");
 }
 
+/* vaadete näidud: kataloog (praeguse väärtusega) + rühmad (iga koha valik ja vaikimisi näit) */
+static void tiles_json(void)
+{
+    const dash_state_t *s = dash_ui_state();
+    const tile_cat_t *cat;
+    const int n = tiles_catalog(&cat);
+    out("{\"cat\":[");
+    for (int i = 0; i < n; i++) {
+        const dash_tile_t t = dash_units(cat[i].t);
+        char v[16];
+        dash_fmt(s, &t, v, sizeof(v));
+        out("%s{\"id\":%d,\"cat\":", i ? "," : "", cat[i].id);
+        js(cat[i].cat);
+        out(",\"label\":");
+        js(t.label);
+        out(",\"unit\":");
+        js(t.unit);
+        out(",\"v\":");
+        js(s->d.valid[t.sig] ? v : "");
+        out("}");
+    }
+    out("],\"groups\":[");
+    for (int g = 0; g < TG_COUNT; g++) {
+        const tile_group_t *q = tiles_group(g);
+        out("%s{\"view\":", g ? "," : "");
+        js(q->view);
+        out(",\"name\":");
+        js(q->name);
+        out(",\"pos\":\"%c\",\"cols\":%d,\"colwise\":%s,\"slots\":[", q->pos, q->cols, q->colwise ? "true" : "false");
+        for (int i = 0; i < q->n; i++) out("%s[%d,%d]", i ? "," : "", tiles_id(g, i), tiles_def_id(g, i));
+        out("]}");
+    }
+    out("]}");
+}
+
+static int qnum(const char *uri, const char *key)
+{
+    char v[12], *e;
+    if (!qparam(uri, key, v, sizeof(v))) return -1;
+    const long n = strtol(v, &e, 10);
+    return e == v || *e || n < 0 || n > 255 ? -1 : (int)n;
+}
+
 static void alarms_json(void)
 {
     out("[");
@@ -264,6 +308,14 @@ void web_api_handle(const char *uri, web_resp_t *r)
             }
         }
         ok_json(ok, ok ? "" : "vigane väärtus");
+    } else if (!strcmp(path, "/api/tiles")) {
+        tiles_json();
+    } else if (!strcmp(path, "/api/tile")) {
+        const bool ok = tiles_set(qnum(uri, "g"), qnum(uri, "i"), qnum(uri, "id"));
+        ok_json(ok, ok ? "" : "sellist näitu pole");
+    } else if (!strcmp(path, "/api/tiles_reset") && qparam(uri, "view", a, sizeof(a))) {
+        tiles_reset(a);
+        ok_json(true, NULL);
     } else if (!strcmp(path, "/api/trip_reset")) {
         stats_trip_reset();
         ok_json(true, NULL);

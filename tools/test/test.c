@@ -13,6 +13,7 @@
 #include "maxxecu.h"
 #include "settings.h"
 #include "stats.h"
+#include "tiles.h"
 #include "web_api.h"
 #include "lamps.h"
 #include "store.h"
@@ -281,6 +282,81 @@ static void test_web_input(void)
     CHECK(!strstr(r.body, "nan") && !strstr(r.body, "inf"));
 }
 
+static void test_tiles(void)
+{
+    static web_resp_t r;
+    const tile_cat_t *c;
+    const int n = tiles_catalog(&c);
+    for (int i = 0; i < n; i++) {                              /* id-d ei kordu, skaala on olemas */
+        CHECK(c[i].id && c[i].t.bar_max > c[i].t.bar_min && c[i].brief && c[i].t.label && c[i].t.unit);
+        for (int k = 0; k < i; k++) CHECK(c[k].id != c[i].id);
+    }
+    for (int i = 0; i < n; i++) {                              /* sildid mahuvad kõige kitsamatesse kohtadesse */
+        char t[48];
+        const dash_tile_t *q = &c[i].t;
+        const char *f = q->unit[0] ? "%s · %s" : "%s";
+        const int bars = dash_text_w(q->label, 20) + dash_text_w(q->unit, 20);      /* TULBAD kaart */
+        snprintf(t, sizeof(t), f, q->label, q->unit);
+        const int cockpit = dash_text_w(t, 16);
+        snprintf(t, sizeof(t), f, c[i].brief, q->unit);
+        const int mini = dash_text_w(t, 16), brief = dash_text_w(c[i].brief, 16);
+        if (bars > 127 || cockpit > 134 || mini > 90 || brief > 48)
+            printf("  ei mahu: %s (%d %d) %s (%d %d)\n", q->label, bars, cockpit, c[i].brief, mini, brief);
+        CHECK(bars <= 127 && cockpit <= 134 && mini <= 90 && brief <= 48);
+    }
+    for (int g = 0; g < TG_COUNT; g++)                         /* iga vaikenäit on ka kataloogis */
+        for (int i = 0; i < tiles_group(g)->n; i++) CHECK(tiles_def_id(g, i) > 0 && !tiles_custom(g, i));
+
+    /* valik, sama rühma teised kohad ei muutu, vaikimisi näidu valimine = tagasi vaikimisi */
+    uint32_t rev = tiles_rev();
+    web_api_handle("/api/tile?g=0&i=1&id=5", &r);
+    CHECK(strstr(r.body, "\"ok\":true") && tiles_rev() != rev);
+    CHECK(tiles_get(TG_RACE_L, 1).sig == SIG_AFR && tiles_get(TG_RACE_L, 0).sig == SIG_CLT);
+    CHECK(tiles_set(TG_RACE_L, 1, 16) && !tiles_custom(TG_RACE_L, 1));
+    /* koht ilma ribata jääb ribata; kitsas koht saab lühikese sildi */
+    CHECK(tiles_set(TG_RACE_B, 0, 5) && tiles_get(TG_RACE_B, 0).bar_max == tiles_get(TG_RACE_B, 0).bar_min);
+    CHECK(tiles_set(TG_STREET_CENTER, 0, 16) && !strcmp(tiles_get(TG_STREET_CENTER, 0).label, "ÕLI T"));
+    const char *bad[] = { "/api/tile?g=99&i=0&id=5", "/api/tile?g=0&i=4&id=5", "/api/tile?g=0&i=0&id=200", "/api/tile?g=0&i=0&id=0",
+                          "/api/tile?g=0&i=-1&id=5", "/api/tile?g=x&i=0&id=5", "/api/tile?g=0&i=0" };
+    for (int i = 0; i < 7; i++) {
+        web_api_handle(bad[i], &r);
+        CHECK(strstr(r.body, "\"ok\":false") != NULL);
+    }
+    web_api_handle("/api/tiles", &r);                          /* mahub puhvrisse */
+    CHECK(r.len > 1000 && r.len < 20000 && !strcmp(r.body + r.len - 4, "]}]}"));
+
+    /* ühikud kehtivad kohe; temperatuuride vahel pole +32 */
+    rev = tiles_rev();
+    g_set.unit_temp_f = 1;
+    CHECK(tiles_rev() != rev && !strcmp(tiles_get(TG_RACE_L, 0).unit, "°F"));
+    NEAR(dash_units((dash_tile_t){ SIG_EGT_DIFF, "", "°C", 0, 1, 0, 100 }).offset, 0, 1e-6f);
+    g_set.unit_temp_f = 0;
+
+    /* salvestus, tundmatu id (uuema püsivara valik) = vaikimisi */
+    char dir[] = "/tmp/simpldash_testXXXXXX";
+    CHECK(mkdtemp(dir) != NULL);
+    setenv("SIMPLDASH_DATA", dir, 1);
+    tiles_save();
+    tiles_reset(NULL);
+    CHECK(!tiles_custom(TG_RACE_B, 0));
+    tiles_init();
+    CHECK(tiles_get(TG_RACE_B, 0).sig == SIG_AFR);
+    uint8_t raw[TILE_MAX] = { 250 };
+    store_save("tiles", raw, sizeof(raw));
+    tiles_init();
+    CHECK(tiles_get(TG_RACE_L, 0).sig == SIG_CLT && tiles_id(TG_RACE_L, 0) == 15);
+    store_erase("tiles");
+    rmdir(dir);
+    unsetenv("SIMPLDASH_DATA");
+    /* ühe vaate taastamine ei puuduta teisi */
+    tiles_set(TG_RACE_L, 0, 5);
+    tiles_set(TG_NIGHT, 0, 5);
+    web_api_handle("/api/tiles_reset?view=RACE", &r);
+    CHECK(!tiles_custom(TG_RACE_L, 0) && tiles_custom(TG_NIGHT, 0));
+    settings_reset();
+    CHECK(!tiles_custom(TG_NIGHT, 0));
+}
+
 static uint32_t tick(void) { return (uint32_t)(g_fake_time_us / 1000); }
 static void flush(lv_display_t *d, const lv_area_t *a, uint8_t *p) { (void)a; (void)p; lv_display_flush_ready(d); }
 
@@ -307,6 +383,7 @@ int main(void)
     test_web_input();
     test_road_mode();
     test_page_ids();
+    test_tiles();
     puts(fails ? "TESTID EBAÕNNESTUSID" : "kõik testid OK");
     return fails != 0;
 }

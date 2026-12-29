@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "store.h"
+#include "tiles.h"
 
 dash_settings_t g_set;
 
@@ -186,10 +187,8 @@ static void build(void)
     ival("inj_cc", "Pihusti vooluhulk", &g_set.inj_cc, 2, 50, 3000, 10, "cc/min");
     ival("cyl", "Silindreid", &g_set.cylinders, 1, 1, 16, 1, "");
     head("ÜHIKUD JA KELL");
-    set_item_t *it = eval("unit_t", "Temperatuur", &g_set.unit_temp_f, TEMPU, 2);
-    it->restart = true;
-    it = eval("unit_p", "Rõhk", &g_set.unit_press_psi, PRESSU, 2);
-    it->restart = true;
+    eval("unit_t", "Temperatuur", &g_set.unit_temp_f, TEMPU, 2);
+    eval("unit_p", "Rõhk", &g_set.unit_press_psi, PRESSU, 2);
     eval("speed_src", "Kiiruse allikas", &g_set.speed_src, SPEEDSRC, 3);
     ival("tz", "Ajavöönd (UTC +)", &g_set.tz_offset_min, 2, -720, 840, 60, "min");
     eval("dst", "Suveaeg (EL)", &g_set.tz_dst, OFFON, 2);
@@ -198,7 +197,7 @@ static void build(void)
     ival("log_hz", "Logi sagedus", &g_set.log_hz, 1, 1, 50, 1, "Hz");
     head("WI-FI");
     eval("wifi_on", "Wi-Fi pääsupunkt", &g_set.wifi_on, OFFON, 2)->restart = true;
-    it = add("wifi_ssid", "Võrgu nimi", ST_TEXT, g_set.wifi_ssid);
+    set_item_t *it = add("wifi_ssid", "Võrgu nimi", ST_TEXT, g_set.wifi_ssid);
     it->size = sizeof(g_set.wifi_ssid) - 1;
     it->restart = true;
     it = add("wifi_pass", "Parool (min 8)", ST_TEXT, g_set.wifi_pass);
@@ -409,6 +408,7 @@ void settings_init(void)
     g_set.wifi_ssid[sizeof(g_set.wifi_ssid) - 1] = 0;
     g_set.wifi_pass[sizeof(g_set.wifi_pass) - 1] = 0;
     fix_shift(NULL);
+    tiles_init();
 }
 
 void settings_changed(void)
@@ -426,6 +426,7 @@ void settings_tick(int64_t now_us)
     }
     if (now_us - s_dirty_us > 2000000) {
         store_save("settings", &g_set, SET_DATA_END);
+        tiles_save();
         s_dirty = false;
     }
 }
@@ -433,5 +434,6 @@ void settings_tick(int64_t now_us)
 void settings_reset(void)
 {
     defaults(&g_set);
+    tiles_reset(NULL);
     settings_changed();
 }

@@ -46,6 +46,16 @@ progress{width:100%;height:18px}
 #chs label{display:flex;align-items:center;gap:5px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:13px}
 #chs i{display:inline-block;width:10px;height:10px;border-radius:2px}
 #chs b{font-weight:500;color:var(--dim)}
+#tiv{display:flex;flex-wrap:wrap;gap:6px}
+#tig{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+#tig>div{min-width:0}#tig>.F{grid-column:1/-1}
+.slots{display:grid;gap:6px}
+.slot{position:relative;min-width:0;min-height:52px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+.slot.ch{border-color:var(--acc)}
+.slot:focus-within{outline:2px solid var(--acc)}
+.slot b,.slot span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot b{font-size:14px}.slot span{color:var(--dim);font-size:13px}
+.slot select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -53,6 +63,7 @@ progress{width:100%;height:18px}
 <h1><!--LOGO--><small id="ver"></small></h1>
 <nav>
 <button data-t="st" class="on">Ülevaade</button>
+<button data-t="ti">Näidikud</button>
 <button data-t="set">Seaded</button>
 <button data-t="logs">Logid</button>
 <button data-t="al">Hoiatused</button>
@@ -68,10 +79,16 @@ progress{width:100%;height:18px}
 <div class="row"><label>Nulli reisi läbisõit ja kütus</label><button onclick="act('/api/trip_reset','Reis nullitud')">Nulli reis</button></div>
 <div class="row"><label>Odomeeter (km)</label><input id="odo" type="number" min="0" step="1"><button onclick="setOdo()">Määra</button></div>
 </section>
+<section id="ti">
+<p class="note">Vali vaade ja puuduta kohta, mida tahad muuta. Muudatus on kohe dashi ekraanil ja jääb meelde.</p>
+<div id="tiv"></div>
+<div id="tig"></div>
+<p><button id="tir" onclick="resetTi()">Taasta vaate vaikenäidud</button></p>
+</section>
 <section id="set">
 <p class="note">Muuda väärtust ja vajuta Salvesta. Tühi väli = hoiatus väljas. Tärniga (*) seaded rakenduvad pärast taaskäivitust.</p>
 <div id="sets"></div>
-<p><button onclick="saveAll()">Salvesta</button> <button onclick="act('/api/restart','Taaskäivitan…')">Taaskäivita dash</button> <button class="bad" onclick="if(confirm('Taasta kõik vaikeseaded?'))act('/api/defaults','Vaikeseaded taastatud').then(loadSet)">Vaikeseaded</button></p>
+<p><button onclick="saveAll()">Salvesta</button> <button onclick="act('/api/restart','Taaskäivitan…')">Taaskäivita dash</button> <button class="bad" onclick="if(confirm('Taasta kõik vaikeseaded (ka vaadete näidud)?'))act('/api/defaults','Vaikeseaded taastatud').then(loadSet)">Vaikeseaded</button></p>
 </section>
 <section id="logs">
 <p class="note">Iga sõit on eraldi CSV-fail (avab Excel, RaceChrono jne).</p>
@@ -104,7 +121,7 @@ async function act(u,t){const r=await j(u);msg(r.ok?t:(r.msg||'Viga'));return r}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===b.dataset.t));
- ({set:loadSet,logs:loadLogs,al:loadAl})[b.dataset.t]?.();
+ ({ti:loadTi,set:loadSet,logs:loadLogs,al:loadAl})[b.dataset.t]?.();
 });
 const fmt=(v,d,u)=>v==null?'--':(+v).toFixed(d)+(u?' '+u:'');
 async function loadSt(){
@@ -121,6 +138,22 @@ async function loadSt(){
  if(document.activeElement!==$('#odo'))$('#odo').placeholder=Math.round(s.odo_km);}catch(e){}
 }
 async function setOdo(){const v=$('#odo').value;if(v==='')return;await act('/api/odo?km='+encodeURIComponent(v),'Odomeeter määratud');loadSt()}
+/* näidikud: iga koht on kaart, mille peal on nähtamatu <select> (telefon avab oma valikuakna) */
+let TI=null,TV=null;
+async function loadTi(){TI=await j('/api/tiles');TV=TV||TI.groups[0].view;drawTi()}
+function drawTi(){
+ const by={},cats=[];for(const c of TI.cat){by[c.id]=c;if(!cats.includes(c.cat))cats.push(c.cat)}
+ const val=c=>c.v===''?'andmeid pole':c.v+(c.unit?' '+c.unit:'');
+ $('#tiv').innerHTML=[...new Set(TI.groups.map(g=>g.view))].map(v=>`<button class="${v===TV?'on':''}" onclick="TV='${v}';drawTi()">${esc(v)}</button>`).join('');
+ let ch=false;
+ $('#tig').innerHTML=TI.groups.map((g,gi)=>g.view!==TV?'':`<div class="${g.pos}"><h2>${esc(g.name)}</h2><div class="slots" style="grid-template-columns:repeat(${g.cols},minmax(0,1fr))${g.colwise?`;grid-auto-flow:column;grid-template-rows:repeat(${Math.ceil(g.slots.length/g.cols)},auto)`:''}">`+
+  g.slots.map(([id,def],i)=>{const c=by[id];if(id!==def)ch=true;
+   return `<div class="slot${id!==def?' ch':''}"><b>${esc(c.label)}</b><span>${esc(val(c))}</span><select aria-label="${esc(g.name)} ${i+1}" onchange="setTi(${gi},${i},this.value)">`+
+    cats.map(k=>`<optgroup label="${esc(k)}">`+TI.cat.filter(x=>x.cat===k).map(x=>`<option value="${x.id}"${x.id===id?' selected':''}>${esc(x.label)} – ${esc(val(x))}${x.id===def?' (vaikimisi)':''}</option>`).join('')+'</optgroup>').join('')+'</select></div>'}).join('')+'</div></div>').join('');
+ $('#tir').disabled=!ch;
+}
+async function setTi(g,i,id){await act(`/api/tile?g=${g}&i=${i}&id=${id}`,'Muudetud');loadTi()}
+async function resetTi(){if(!confirm('Taasta vaate '+TV+' vaikenäidud?'))return;await act('/api/tiles_reset?view='+encodeURIComponent(TV),'Vaikenäidud taastatud');loadTi()}
 let SETS=[];
 async function loadSet(){
  SETS=await j('/api/settings');let h='';

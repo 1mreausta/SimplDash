@@ -20,7 +20,8 @@
 /* Ekraani heleduse astmed (%) – ekraani puudutus vahetab */
 #define DASH_BRIGHTNESS_LEVELS { 100, 50, 20 }
 
-/* --- Näidikud ----------------------------------------------------------- */
+/* --- Näidikud -----------------------------------------------------------
+ * Vaadete vaikenäidud. Iga kohta saab muuta telefonist (Näidikud); valikus olevad näidud on tiles.c kataloogis. */
 typedef struct {
     sig_id_t       sig;
     const char *label;
@@ -130,6 +131,18 @@ typedef struct {
 #define DASH_CLASSIC_RPM_MAX 11000 /* ANALOOG tahhomeetri skaala lõpp (rpm), nagu originaalis */
 #define DASH_OIL_GAUGE_MAX  8       /* ANALOOG õlirõhu kella skaala lõpp (bar) */
 
+/* ANALOOG: väikesed kellad (vasak, parem) */
+#define DASH_CLASSIC_SMALL { \
+    { SIG_CLT,       "VESI",     "°C",  0, 1.0f,  40, 130 }, \
+    { SIG_OIL_PRESS, "ÕLI RÕHK", "bar", 1, 0.01f, 0,  DASH_OIL_GAUGE_MAX }, \
+}
+/* ÖÖ: alumine rida (vaikenäitudel silti pole, telefonist valitutel on) */
+#define DASH_NIGHT { \
+    { SIG_CLT,       "VESI",     "°C",  0, 1.0f,  0, 0 }, \
+    { SIG_OIL_PRESS, "ÕLI RÕHK", "bar", 1, 0.01f, 0, 0 }, \
+    { SIG_BATT,      "AKU",      "V",   1, 1.0f,  0, 0 }, \
+}
+
 /* --- GPS ---------------------------------------------------------------
  * Kiiruse allikas: ECU (rattakiirus MaxxECU-st), GPS või AUTO (GPS, kui satelliidid
  * on olemas, muidu ECU). Simulaatoris saab vahetada nupuga.
@@ -188,6 +201,8 @@ typedef struct {
 /* TÄNAV: vertikaalsed ribad kellade kõrval (vasak, parem) */
 #define DASH_GAUGES_BAR_LEFT   { SIG_CLT,       "VESI",  "°C", 0, 1.0f, 40, 120 }
 #define DASH_GAUGES_BAR_RIGHT  { SIG_FUEL_TANK, "PAAK",  "L",  0, 1.0f, 0,  60  }
+/* TÄNAV: väike näit spidomeetris kiiruse all */
+#define DASH_GAUGES_DIAL       { SIG_BOOST_BAR, "ÜLERÕHK", "bar", 2, 1.0f, -1, 2.5f }
 /* TÄNAV: alumine rida (4 tk) */
 #define DASH_GAUGES_BOTTOM { \
     { SIG_OIL_TEMP,  "ÕLI TEMP",  "°C", 0, 1.0f, 0, 0 }, \

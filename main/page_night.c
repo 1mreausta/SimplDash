@@ -12,12 +12,7 @@
 #define N_OFF  lv_color_hex(0x2A0707)   /* kustunud tuli */
 #define N_HOT  lv_color_hex(0xFF3B30)   /* hoiatus / vilkuv tuli */
 
-static const dash_tile_t INFO[] = {
-    { SIG_CLT, "", "°C", 0, 1.0f },
-    { SIG_OIL_PRESS, "", "bar", 1, 0.01f },
-    { SIG_BATT, "", "V", 1, 1.0f },
-};
-#define N_INFO (int)(sizeof(INFO) / sizeof(INFO[0]))
+#define N_INFO 3
 
 static struct {
     lv_obj_t   *dot[N_DOT], *speed, *gear, *info[N_INFO], *cel;
@@ -25,7 +20,8 @@ static struct {
     int8_t      cel_on, road;
     dash_tile_t cfg[N_INFO];
     int8_t      dot_on[N_DOT], info_hot[N_INFO];
-    char        t_speed[8], t_gear[4], t_info[N_INFO][16];
+    char        t_speed[8], t_gear[4], t_info[N_INFO][40];
+    uint32_t    rev;      /* näitude valik (tiles_rev) */
 } p;
 
 static lv_obj_t *centered(lv_obj_t *scr, int font, lv_color_t c, int x, int y, int w)
@@ -54,7 +50,6 @@ static void create(lv_obj_t *scr)
     p.cel_on = -1;
     p.road = -1;
     for (int i = 0; i < N_INFO; i++) {
-        p.cfg[i] = dash_units(INFO[i]);
         p.info[i] = centered(scr, 30, N_LOW, 112 + i * 270, 520, 260);
         p.info_hot[i] = -1;
     }
@@ -92,11 +87,20 @@ static void update(const dash_state_t *s)
             p.cel_on = cel;
         }
     }
+    if (p.rev != tiles_rev()) {
+        p.rev = tiles_rev();
+        for (int i = 0; i < N_INFO; i++) {
+            p.cfg[i] = tiles_get(TG_NIGHT, i);
+            if (!tiles_custom(TG_NIGHT, i)) p.cfg[i].label = "";   /* vaikenäidud on tuttavad: silti pole */
+            p.info_hot[i] = -1;
+        }
+    }
     for (int i = 0; i < N_INFO; i++) {
-        char v[12];
+        char v[12], t[40];
         dash_fmt(s, &p.cfg[i], v, sizeof(v));
-        snprintf(buf, sizeof(buf), "%s%s%s", v, strncmp(p.cfg[i].unit, "°", 2) ? " " : "", p.cfg[i].unit);
-        dash_set_text_if(p.info[i], p.t_info[i], sizeof(p.t_info[i]), buf);
+        snprintf(t, sizeof(t), "%s%s%s%s%s", p.cfg[i].label, p.cfg[i].label[0] ? " " : "", v,
+                 strncmp(p.cfg[i].unit, "°", 2) ? " " : "", p.cfg[i].unit);
+        dash_set_text_if(p.info[i], p.t_info[i], sizeof(p.t_info[i]), t);
         int8_t hot = dash_sig_alarm(s, p.cfg[i].sig);
         if (hot != p.info_hot[i]) {
             lv_obj_set_style_text_color(p.info[i], hot ? N_HOT : N_LOW, 0);
